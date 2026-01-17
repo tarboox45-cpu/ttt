@@ -61,6 +61,12 @@ class Server extends Model
         "product_id",
         "pterodactyl_id",
         "last_billed",
+        "paid_until",
+        "period_price",
+        "period_key",
+        "custom_cpu",
+        "custom_memory",
+        "custom_disk",
         "canceled"
     ];
 
@@ -69,6 +75,7 @@ class Server extends Model
      */
     protected $casts = [
         'suspended' => 'datetime',
+        'paid_until' => 'datetime',
         'billing_priority' => BillingPriority::class
     ];
 

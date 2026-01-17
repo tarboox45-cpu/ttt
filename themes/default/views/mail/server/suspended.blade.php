@@ -7,7 +7,7 @@
   @endforeach
 </x-mail::panel>
 
-{{__('To automatically re-enable your server/s, you need to purchase more credits.')}}
+{{__('To automatically re-enable your server(s), please renew your subscription.')}}
 
 <x-mail::button :url="route('store.index')">
   {{ __('Purchase Credits') }}

@@ -64,19 +64,6 @@
                 <td class="px-4 py-3">
                   <div class="flex items-center text-sm">
                     <p class="font-semibold">
-                      {{ __('Minimum') }} {{ $credits_display_name }}
-                    </p>
-                  </div>
-                </td>
-
-                <td class="px-4 py-3 text-sm">
-                  {{ !$product->minimum_credits ? Currency::formatForDisplay($minimum_credits) : $product->display_minimum_credits }}
-                </td>
-              </tr>
-              <tr class="text-gray-700 dark:text-gray-400">
-                <td class="px-4 py-3">
-                  <div class="flex items-center text-sm">
-                    <p class="font-semibold">
                       {{ __('Created At') }}
                     </p>
                   </div>

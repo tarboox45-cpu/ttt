@@ -97,7 +97,7 @@
                                         </p>
                                         <div class="mt-1">
                                             <span class="badge badge-primary"><i
-                                                    class="mr-2 fa fa-coins"></i>{{ Currency::formatForDisplay($user->credits) }}</span>
+                                                    class="mr-2 fa fa-wallet"></i>{{ Currency::formatForDisplay($user->wallet_balance) }}</span>
                                         </div>
 
                                     @if($referral_enabled)
@@ -246,12 +246,7 @@
                                                     @if (is_null(Auth::user()->discordUser))
                                                         <b>{{ __('Link your discord account!') }}</b>
                                                         <div class="verify-discord">
-                                                            <div class="mb-3">
-                                                                @if ($credits_reward_after_verify_discord)
-                                                                    <p>{{ __('By verifying your discord account, you receive extra Credits and increased Server amounts') }}
-                                                                    </p>
-                                                                @endif
-                                                            </div>
+                                                            <div class="mb-3"></div>
                                                         </div>
 
                                                         <a class="btn btn-light" href="{{ route('auth.redirect') }}">

@@ -5,7 +5,6 @@ namespace App\Extensions\PaymentGateways\MercadoPago;
 use App\Classes\PaymentExtension;
 use App\Enums\PaymentStatus;
 use App\Events\PaymentEvent;
-use App\Events\UserUpdateCreditsEvent;
 use App\Models\Payment;
 use App\Models\ShopProduct;
 use App\Models\User;
@@ -150,14 +149,12 @@ class MercadoPagoExtension extends PaymentExtension
                         $payment = Payment::findOrFail($mercado['metadata']['crtl_panel_payment_id']);
                         $shopProduct = ShopProduct::findOrFail($payment->shop_item_product_id);
                         if ($status == "approved") {
-                            // Avoid double addition of credits, whether due to double requests from the paid market, or a malicious user
                             if ($payment->status !== PaymentStatus::PAID) {
                                 $user = User::findOrFail($payment->user_id);
                                 $payment->status = PaymentStatus::PAID;
                                 $payment->save();
                                 $user->notify(new ConfirmPaymentNotification($payment));
                                 event(new PaymentEvent($user, $payment, $shopProduct));
-                                event(new UserUpdateCreditsEvent($user));
                             }
                         } else {
                             if ($status == "cancelled") {

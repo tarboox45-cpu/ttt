@@ -26,7 +26,6 @@ class PhoenixServiceProvider extends ServiceProvider
         /**
          * GLOBAL CREDITS DISPLAY NAME
          */
-        view()->share('credits_display_name', $generalSettings->credits_display_name);
 
         // $this->app->bind('App\Http\Controllers\HomeController', 'App\Extensions\Themes\Phoenix\Controllers\HomeController');
     }

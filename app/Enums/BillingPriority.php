@@ -20,7 +20,7 @@ enum BillingPriority: int
     public function description(): string
     {
         return match($this) {
-            self::HIGH => __('Renewed first when there are limited credits'),
+            self::HIGH => __('Renewed first when there are limited resources'),
             self::MEDIUM => __('Default priority for most servers'),
             self::LOW => __('Renewed last, ideal for test servers'),
         };

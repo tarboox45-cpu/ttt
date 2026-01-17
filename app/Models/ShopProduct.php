@@ -55,14 +55,14 @@ class ShopProduct extends Model
     }
 
     /**
-     * Set the quantity to be in cents if the type is Credits.
+     * Set the quantity to be in cents if the type is Wallet.
      *
      * @return Attribute
      */
     protected function quantity(): Attribute
     {
         return Attribute::make(
-            set: fn ($value) => $this->type === 'Credits'
+            set: fn ($value) => $this->type === 'Wallet'
                 ? Currency::prepareForDatabase($value)
                 : $value
         );

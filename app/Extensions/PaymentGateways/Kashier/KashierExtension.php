@@ -5,7 +5,6 @@ namespace App\Extensions\PaymentGateways\Kashier;
 use App\Classes\PaymentExtension;
 use App\Enums\PaymentStatus;
 use App\Events\PaymentEvent;
-use App\Events\UserUpdateCreditsEvent;
 use App\Models\Payment;
 use App\Models\ShopProduct;
 use App\Models\User;
@@ -21,7 +20,7 @@ class KashierExtension extends PaymentExtension
             'name' => 'Kashier',
             'description' => 'Kashier payment gateway (Payment Sessions + Webhook)',
             'RoutesIgnoreCsrf' => [
-                'payment/KashierWebhook',
+                'payment/kashier/webhook',
             ],
         ];
     }
@@ -43,9 +42,9 @@ class KashierExtension extends PaymentExtension
         // Kashier expects a decimal string in currency units (e.g. "100.00").
         $amount = number_format(round(((float)$totalPrice) / 1000, 2), 2, '.', '');
 
-        $serverWebhook = route('payment.KashierWebhook');
+        $serverWebhook = route('payment.kashier.webhook');
         if (!empty($settings->webhook_token)) {
-            $serverWebhook = route('payment.KashierWebhook', ['token' => $settings->webhook_token]);
+            $serverWebhook = route('payment.kashier.webhook', ['token' => $settings->webhook_token]);
         }
 
         $payload = [
@@ -60,10 +59,6 @@ class KashierExtension extends PaymentExtension
             // Kashier Payment Sessions API rejects unknown fields; some docs mention "orderId",
             // but the endpoint accepts "order" (and returns it as merchantOrderId in callbacks/webhooks).
             'order' => (string)$payment->id,
-
-            // Keep merchantOrderId ONLY if your Kashier account accepts it.
-            // If you ever see "\"merchantOrderId\" is not allowed", remove the next line.
-            'merchantOrderId' => (string)$payment->id,
 
             // Merchant account
             'merchantId' => $merchantId,
@@ -261,7 +256,6 @@ class KashierExtension extends PaymentExtension
                 $shopProduct = ShopProduct::find($payment->shop_item_product_id);
 
                 event(new PaymentEvent($user, $payment, $shopProduct));
-                event(new UserUpdateCreditsEvent($user));
             }
         }
 

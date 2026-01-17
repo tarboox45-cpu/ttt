@@ -151,7 +151,7 @@
                                 <div class="row">
                                     <div class="col-lg-6">
                                         <div class="form-group">
-                                            <label for="price">{{ __('Price in') }} {{ $credits_display_name }}</label>
+                                            <label for="price">{{ __('Monthly Price') }}</label>
                                             <input value="{{ old('price', isset($product) ? Currency::formatForForm($product->price) : '') }}" id="price"
                                                 name="price" step=".0001" type="number"
                                                 class="form-control @error('price') is-invalid @enderror"
@@ -163,23 +163,6 @@
                                             @enderror
                                         </div>
                                     </div>
-                                    <div class="col-lg-6">
-										<div class="form-group">
-											<label for="minimum_credits">{{ __('Minimum') }} {{ $credits_display_name }}
-												<i data-toggle="popover" data-trigger="hover"
-													data-content="{{ __('Setting to empty will use the value from configuration.') }}"
-													class="fas fa-info-circle"></i></label>
-											<input
-												value="{{ old('minimum_credits', (isset($product) && $product->minimum_credits) ? Currency::formatForForm($product->minimum_credits) : null) }}"
-												id="minimum_credits" name="minimum_credits" type="number"
-												class="form-control @error('minimum_credits') is-invalid @enderror">
-											@error('minimum_credits')
-												<div class="invalid-feedback">
-													{{ $message }}
-												</div>
-											@enderror
-										</div>
-									</div>
                                 </div>
                                 <div class="row">
                                     <div class="col-lg-6">

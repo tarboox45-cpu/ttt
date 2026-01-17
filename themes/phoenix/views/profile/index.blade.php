@@ -69,7 +69,7 @@
                   <li class="z-30 flex-auto text-center">
                     <span
                       class="ease-soft-in-out z-30 mb-0 block w-full rounded-lg border-0 bg-inherit px-0 py-1 text-gray-700 transition-all dark:text-gray-200">
-                      {{ Currency::formatForDisplay($user->credits) }} {{ $general_settings->credits_display_name }}
+                      {{ Currency::formatForDisplay($user->wallet_balance) }} {{ __('Wallet Balance') }}
                     </span>
                   </li>
                   <li class="z-30 flex-auto text-center">
@@ -143,13 +143,7 @@
                 @if (is_null(Auth::user()->discordUser))
                   <b>{{ __('Link your discord account!') }}</b>
                   <div class="verify-discord">
-                    <div class="mb-3">
-                      @if ($credits_reward_after_verify_discord)
-                        <p>
-                          {{ __('By verifying your discord account, you receive extra Credits and increased Server amounts') }}
-                        </p>
-                      @endif
-                    </div>
+                    <div class="mb-3"></div>
                   </div>
 
                   <a class="text-primary-600 underline" href="{{ route('auth.redirect') }}">

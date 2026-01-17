@@ -124,6 +124,19 @@
                 <td class="px-4 py-3">
                   <div class="flex items-center text-sm">
                     <p class="font-semibold">
+                      {{ __('Paid Until') }}
+                    </p>
+                  </div>
+                </td>
+
+                <td class="px-4 py-3 text-sm">
+                  {{ $server->paid_until ? $server->paid_until->format('Y-m-d H:i') : __('Not paid') }}
+                </td>
+              </tr>
+              <tr class="text-gray-700 dark:text-gray-400">
+                <td class="px-4 py-3">
+                  <div class="flex items-center text-sm">
+                    <p class="font-semibold">
                       {{ __('Hourly Price') }}
                     </p>
                   </div>
@@ -131,7 +144,7 @@
 
                 <td class="px-4 py-3 text-sm">
                   {{ Currency::formatForDisplay($server->product->getHourlyPrice()) }}
-                  {{ $credits_display_name }}
+                  {{ __('EGP') }}
                 </td>
               </tr>
               <tr class="text-gray-700 dark:text-gray-400">
@@ -144,7 +157,7 @@
                 </td>
 
                 <td class="px-4 py-3 text-sm">
-                  {{ Currency::formatForDisplay($server->product->getMonthlyPrice()) }} {{ $credits_display_name }}
+                  {{ Currency::formatForDisplay($server->product->getMonthlyPrice()) }} {{ __('EGP') }}
                 </td>
               </tr>
               <tr class="text-gray-700 dark:text-gray-400">
@@ -260,20 +273,34 @@
                 @foreach ($products as $product)
                   @if ($product->id != $server->product->id && $product->disabled == false)
                     <option value="{{ $product->id }}" @if ($product->doesNotFit) disabled @endif>
-                      {{ $product->name }} [ {{ $credits_display_name }} {{ $product->price }} @if ($product->doesNotFit)
+                      {{ $product->name }} [ {{ __('Monthly') }}: {{ Currency::formatForDisplay($product->price) }} {{ __('EGP') }}
+                      @if ($product->doesNotFit)
                         ] {{ __('Server can´t fit on this node') }}
-                      @else
-                        @if ($product->minimum_credits != -1)
-                          /
-                          {{ __('Required') }}: {{ $product->minimum_credits }} {{ $credits_display_name }}
-                        @endif ]
                       @endif
                     </option>
                   @endif
                 @endforeach
               </x-select>
+              <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <x-label title="{{ __('Billing Period') }}">
+                  <x-select name="period_key" id="period_key">
+                    @foreach ($periods as $key => $seconds)
+                      <option value="{{ $key }}">{{ ucfirst($key) }}</option>
+                    @endforeach
+                  </x-select>
+                </x-label>
+                <x-label title="{{ __('CPU (%)') }}">
+                  <x-input name="cpu" type="number" min="1" />
+                </x-label>
+                <x-label title="{{ __('Memory (MB)') }}">
+                  <x-input name="memory" type="number" min="1" />
+                </x-label>
+                <x-label title="{{ __('Disk (MB)') }}">
+                  <x-input name="disk" type="number" min="1" />
+                </x-label>
+              </div>
               <br> <strong>{{ __('Caution') }}:</strong>
-              {{ __('Upgrading/Downgrading your server will reset your billing cycle to now. Your overpayed Credits will be refunded. The price for the new billing cycle will be withdrawed') }}.
+              {{ __('Upgrading/Downgrading your server will reset your billing cycle to now. Any remaining value will be applied as pro-rata.') }}.
               <br>
               <br> {{ __('Server will be automatically restarted once upgraded') }}
             </form>
@@ -288,6 +315,26 @@
           @endslot
         </x-modal>
       @endif
+      <x-modal title="{{ __('Renew Server') }}" btnTitle="{{ __('Renew') }}"
+        btnClass="mr-4 bg-green-600 active:bg-green-600 hover:bg-green-700 focus:outline-none focus:shadow-outline-green">
+        @slot('content')
+          <form action="{{ route('servers.renew', ['server' => $server->id]) }}" method="POST" id="renew-form">
+            @csrf
+            <x-select name="period_key" id="renew_period_key" required>
+              @foreach ($periods as $key => $seconds)
+                <option value="{{ $key }}">{{ ucfirst($key) }}</option>
+              @endforeach
+            </x-select>
+          </form>
+        @endslot
+        @slot('buttons')
+          <x-button
+            class="focus:shadow-outline-green w-full rounded-lg border border-transparent bg-green-600 px-5 py-3 text-sm font-medium leading-5 text-white transition-colors duration-150 hover:bg-green-700 focus:outline-none active:bg-green-600 sm:w-auto sm:px-4 sm:py-2"
+            type="button" onclick="document.querySelector('#renew-form').submit()">
+            {{ __('Renew') }}
+          </x-button>
+        @endslot
+      </x-modal>
       <x-modal title="{{ __('Are you sure?') }}" btnTitle="Delete"
         btnClass="bg-red-600 active:bg-red-600 hover:bg-red-700 focus:shadow-outline-red">
         @slot('content')
@@ -358,6 +405,27 @@
 
     <x-card title="Server Billing Priority">
 
+    </x-card>
+
+    <x-card title="Update Resources">
+      <form action="{{ route('servers.resources', ['server' => $server->id]) }}" method="POST" class="grid gap-4 md:grid-cols-3">
+        @csrf
+        <x-label title="{{ __('CPU (%)') }}">
+          <x-input name="cpu" type="number" min="1" value="{{ $server->custom_cpu ?? $server->product->cpu }}" />
+        </x-label>
+        <x-label title="{{ __('Memory (MB)') }}">
+          <x-input name="memory" type="number" min="1" value="{{ $server->custom_memory ?? $server->product->memory }}" />
+        </x-label>
+        <x-label title="{{ __('Disk (MB)') }}">
+          <x-input name="disk" type="number" min="1" value="{{ $server->custom_disk ?? $server->product->disk }}" />
+        </x-label>
+        <div class="md:col-span-3">
+          <x-button type="submit"
+            class="focus:shadow-outline-purple w-full rounded-lg border border-transparent bg-primary-600 px-5 py-3 text-sm font-medium leading-5 text-white transition-colors duration-150 hover:bg-primary-700 focus:outline-none active:bg-primary-600 sm:w-auto sm:px-4 sm:py-2">
+            {{ __('Update Resources') }}
+          </x-button>
+        </div>
+      </form>
     </x-card>
 
   </x-container>

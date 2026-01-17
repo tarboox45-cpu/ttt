@@ -96,12 +96,12 @@ class DiscordSettings extends Settings
                     '0' => 'Disabled',
                     '1' => 'Enabled'
                 ],
-                'description' => 'Give the user a role when they buy credits with real money',
+                'description' => 'Give the user a role when they complete a purchase with real money',
             ],
             'role_id_on_purchase' => [
                 'label' => 'Role ID on Purchase',
                 'type' => 'string',
-                'description' => 'ID of the Discord-Role to give users when they purchase credits with real money.',
+                'description' => 'ID of the Discord-Role to give users when they complete a purchase with real money.',
             ],
         ];
     }

@@ -34,7 +34,6 @@ return [
     'View User List' => 'admin.users.read',
     'Edit anything on User' => 'admin.users.write',
     'Suspend Users' => 'admin.users.suspend',
-    'Edit User Credits' => 'admin.users.write.credits',
     'Edit User Name' => 'admin.users.write.username',
     'Edit User Email' => 'admin.users.write.email',
     'Edit User Password' => 'admin.users.write.password',

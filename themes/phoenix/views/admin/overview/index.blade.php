@@ -82,26 +82,6 @@
         <div class="absolute -bottom-4 -right-4 h-20 w-20 rounded-full bg-purple-200 opacity-20 group-hover:opacity-30 transition-opacity duration-300 dark:bg-purple-600"></div>
       </div>
 
-      <!-- Credits Card -->
-      <div class="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100 p-6 shadow-sm transition-all duration-300 hover:shadow-lg dark:from-emerald-900/20 dark:to-teal-900/20">
-        <div class="relative z-10">
-          <div class="mb-4 flex items-center justify-between">
-            <div class="rounded-xl bg-emerald-500/10 p-3 shadow-sm group-hover:scale-110 transition-transform duration-300">
-              <svg class="h-6 w-6 text-emerald-600 dark:text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path>
-              </svg>
-            </div>
-          </div>
-          <p class="text-sm font-medium text-emerald-700 dark:text-emerald-300 mb-1">
-            {{ __('Total') }} {{ $credits_display_name }}
-          </p>
-          <p class="text-2xl font-bold text-emerald-900 dark:text-white">
-            {{ $counters['credits'] }}
-          </p>
-        </div>
-        <div class="absolute -bottom-4 -right-4 h-20 w-20 rounded-full bg-emerald-200 opacity-20 group-hover:opacity-30 transition-opacity duration-300 dark:bg-emerald-600"></div>
-      </div>
-
       <!-- Payments Card -->
       <div class="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-50 to-orange-100 p-6 shadow-sm transition-all duration-300 hover:shadow-lg dark:from-amber-900/20 dark:to-orange-900/20">
         <div class="relative z-10">
@@ -224,7 +204,7 @@
                   <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-emerald-700 dark:text-emerald-300">{{ __('Servers') }}</th>
                   <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-emerald-700 dark:text-emerald-300">{{ __('Resource Usage') }}</th>
                   <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                    {{ $credits_display_name . ' ' . __('Usage') . ' (' . __('per month') . ')' }}
+                    {{ __('Monthly Usage') }}
                   </th>
                 </tr>
               </thead>

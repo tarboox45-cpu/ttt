@@ -154,7 +154,7 @@
                                     <div class="col-4">
                                         {{ __('Price') }}:
                                         <span class="text-muted">
-                                            ({{ $credits_display_name }})
+                                            ({{ __('EGP') }})
                                         </span>
                                     </div>
                                     <div class="text-center col-8">
@@ -175,7 +175,7 @@
                                             {{ __('per Hour') }}
                                         @endif
                                             <i data-toggle="popover" data-trigger="hover"
-                                               data-content="{{ __('Your') ." " . $credits_display_name . " ". __('are reduced') ." ". $server->product->billing_period . ". " . __("This however calculates to ") . Currency::formatForDisplay($server->product->getMonthlyPrice()) . " ". $credits_display_name . " ". __('per Month')}}"
+                                               data-content="{{ __('Your billing period is') . ' ' . $server->product->billing_period . '. ' . __('This calculates to ') . Currency::formatForDisplay($server->product->getMonthlyPrice()) . ' ' . __('EGP') . ' ' . __('per Month') }}"
                                                class="fas fa-info-circle"></i>
                                             </div>
                                         <span>

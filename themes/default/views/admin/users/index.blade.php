@@ -46,7 +46,7 @@
                             <th>{{__('Name')}}</th>
                             <th>{{__('Role')}}</th>
                             <th>{{__('Email')}}</th>
-                            <th>{{ $credits_display_name }}</th>
+                            <th>{{ $wallet_label }}</th>
                             <th>{{__('Servers')}}</th>
                             <th>{{__('Referrals')}}</th>
                             <th>{{__('Verified')}}</th>
@@ -114,8 +114,8 @@
                         name: 'users.email'
                     },
                     {
-                        data: 'credits',
-                        name: 'users.credits'
+                        data: 'wallet_balance',
+                        name: 'users.wallet_balance'
                     },
                     {
                         data: 'servers_count',
