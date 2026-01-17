@@ -73,7 +73,6 @@ class PermissionGroups
         'admin.users.read',
         'admin.users.write',
         'admin.users.suspend',
-        'admin.users.write.credits',
         'admin.users.write.username',
         'admin.users.write.password',
         'admin.users.write.role',

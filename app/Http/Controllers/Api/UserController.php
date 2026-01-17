@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Classes\Pterodactyl;
 use App\Classes\PterodactylClient;
-use App\Events\UserUpdateCreditsEvent;
 use App\Http\Controllers\Controller;
 use App\Models\DiscordUser;
 use App\Models\User;
@@ -97,7 +96,6 @@ class UserController extends Controller
             'server_limit' => 'sometimes|numeric|min:0|max:1000000',
         ]);
 
-        event(new UserUpdateCreditsEvent($user));
 
         //Update Users Password on Pterodactyl
         //Username,Mail,First and Lastname are required aswell
@@ -148,7 +146,6 @@ class UserController extends Controller
                     'credits' => "You can't add this amount of credits because you would exceed the credit limit",
                 ]);
             }
-            event(new UserUpdateCreditsEvent($user));
             $user->increment('credits', $request->credits);
         }
 

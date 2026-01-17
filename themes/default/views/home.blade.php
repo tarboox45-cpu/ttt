@@ -55,8 +55,8 @@
                     <span class="info-box-icon bg-secondary elevation-1"><i class="fas fa-coins"></i></span>
 
                     <div class="info-box-content">
-                        <span class="info-box-text">{{ $general_settings->credits_display_name }}</span>
-                        <span class="info-box-number">{{ Currency::formatForDisplay(Auth::user()->credits) }}</span>
+                        <span class="info-box-text">{{ 'Wallet' }}</span>
+                        <span class="info-box-number">{{ Currency::formatForDisplay(Auth::user()->wallet_balance) }}</span>
                     </div>
                     <!-- /.info-box-content -->
                 </div>
@@ -70,20 +70,6 @@
 
 
             <!-- /.col -->
-            @if ($credits > 10 && $usage > 0)
-            <div class="col-12 col-sm-6 col-md">
-              <div class="mb-3 info-box">
-                        <span class="info-box-icon {{ $timeLeft['bg'] }} elevation-1">
-                            <i class="fas fa-hourglass-half"></i></span>
-                        <div class="info-box-content">
-                            <span class="info-box-text">{{ $timeLeft['message'] }}
-                            </span>
-                            <span class="info-box-number">{{ $timeLeft['value'] }}<sup>{{ $timeLeft['unit'] }}</sup></span>
-                        </div>
-                    </div>
-                    <!-- /.info-box -->
-                </div>
-            @endif
             <!-- /.col -->
         </div>
         <div class="row">
@@ -183,7 +169,7 @@
                                                 <td>{{ $partnerDiscount->partner_discount }}%</td>
                                                 <td>{{ $partnerDiscount->registered_user_discount }}%</td>
                                                 <td>{{ Currency::formatForDisplay($referral_settings->reward) }}
-                                                    {{ $general_settings->credits_display_name }}</td>
+                                                    {{ 'Wallet' }}</td>
                                                 <td>{{ $partnerDiscount->referral_system_commission == -1 ?
                                                     $referral_settings->percentage : $partnerDiscount->referral_system_commission
                                                     }}%
@@ -206,7 +192,7 @@
                                         <tbody>
                                             <tr>
                                                 @if(in_array($referral_settings->mode, ["sign-up","both"]))<td>
-                                                    {{ Currency::formatForDisplay($referral_settings->reward) }} {{ $general_settings->credits_display_name }}</td>
+                                                    {{ Currency::formatForDisplay($referral_settings->reward) }} {{ 'Wallet' }}</td>
                                                 @endif
                                                 @if(in_array($referral_settings->mode, ["commission","both"]))<td>{{
                                                     $referral_settings->percentage }}%</td> @endif

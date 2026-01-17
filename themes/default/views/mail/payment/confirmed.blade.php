@@ -1,6 +1,6 @@
 @component('mail::message')
 # {{__('Thank you for your purchase!')}}
-{{__('Your payment has been confirmed; Your credit balance has been updated.')}}'<br>
+{{__('Your payment has been confirmed.')}}'<br>
 
 # Details
 ___
@@ -9,7 +9,6 @@ ___
 ### {{__('Price')}}:      **{{Currency::formatToCurrency($payment->total_price, $payment->currency_code)}}**<br>
 ### {{__('Type')}}:       **{{$payment->type}}**<br>
 ### {{__('Amount')}}:     **{{$payment->amount}}**<br>
-### {{__('Balance')}}:    **{{$payment->user->credits}}**<br>
 ### {{__('User ID')}}:    **{{$payment->user_id}}**<br>
 
 <br>

@@ -5,10 +5,8 @@ namespace App\Models;
 use App\Notifications\Auth\QueuedVerifyEmail;
 use App\Notifications\WelcomeMessage;
 use App\Classes\PterodactylClient;
-use App\Facades\Currency;
 use App\Settings\PterodactylSettings;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -40,7 +38,6 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     protected static $ignoreChangedAttributes = [
         'remember_token',
-        'credits',
         'updated_at',
         'server_limit',
         'last_seen',
@@ -59,7 +56,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'mac',
         'last_seen',
         'role',
-        'credits',
+        'wallet_balance',
         'email',
         'server_limit',
         'password',
@@ -93,6 +90,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'server_limit' => 'float',
         'email_verified_reward' => 'boolean',
         'suspended' => 'boolean',
+        'wallet_balance' => 'integer',
     ];
 
     public function __construct()
@@ -134,13 +132,6 @@ class User extends Authenticatable implements MustVerifyEmail
                 }
             }
         });
-    }
-
-    protected function credits(): Attribute
-    {
-        return Attribute::make(
-            set: fn ($value) => $this->exists ? Currency::prepareForDatabase($value) : $value,
-        );
     }
 
     public function servers()
@@ -236,7 +227,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function unSuspend()
     {
         foreach ($this->getServersWithProduct() as $server) {
-            if ($this->credits >= $server->product->getHourlyPrice()) {
+            if ($server->paid_until && $server->paid_until->isFuture()) {
                 $server->unSuspend();
             }
         }
@@ -257,7 +248,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return 'https://www.gravatar.com/avatar/' . md5(strtolower(trim($this->email))) . '?d=identicon&s=200';
     }
 
-    public function creditUsage()
+    public function monthlyUsage()
     {
         $usage = 0;
 
@@ -367,9 +358,9 @@ class User extends Authenticatable implements MustVerifyEmail
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['role', 'name', 'server_limit', 'pterodactyl_id', 'email', 'credits', 'server_limit', 'suspended', 'referral_code'])
+            ->logOnly(['role', 'name', 'server_limit', 'pterodactyl_id', 'email', 'server_limit', 'suspended', 'referral_code'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
-            ->dontLogIfAttributesChangedOnly(['credits', 'server_limit', 'updated_at', 'last_seen']);
+            ->dontLogIfAttributesChangedOnly(['server_limit', 'updated_at', 'last_seen']);
     }
 }

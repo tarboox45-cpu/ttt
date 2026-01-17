@@ -65,7 +65,7 @@ class ServersSuspendedNotification extends Notification implements ShouldQueue
             'title' => __('Your servers have been suspended!'),
             'content' => '
                 <h5>'.__('Your servers have been suspended!').'</h5>
-                <p>'.__('To automatically re-enable your server/s, you need to purchase more credits.').'</p>
+                <p>'.__('Renew your subscription to automatically re-enable your server(s).').'</p>
                 <p>'.__('If you have any questions please let us know.').'</p>
                 <p>'.__('Regards').',<br />'.config('app.name', 'Laravel').'</p>
             ',

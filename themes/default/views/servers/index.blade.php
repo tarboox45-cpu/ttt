@@ -152,34 +152,11 @@
 
                                 <div class="mb-2 row">
                                     <div class="col-4">
-                                        {{ __('Price') }}:
-                                        <span class="text-muted">
-                                            ({{ $credits_display_name }})
-                                        </span>
+                                        {{ __('Monthly price') }}:
                                     </div>
                                     <div class="text-center col-8">
-                                        <div class="text-muted">
-                                        @if($server->product->billing_period == 'monthly')
-                                            {{ __('per Month') }}
-                                        @elseif($server->product->billing_period == 'half-annually')
-                                            {{ __('per 6 Months') }}
-                                        @elseif($server->product->billing_period == 'quarterly')
-                                            {{ __('per 3 Months') }}
-                                        @elseif($server->product->billing_period == 'annually')
-                                            {{ __('per Year') }}
-                                        @elseif($server->product->billing_period == 'weekly')
-                                            {{ __('per Week') }}
-                                        @elseif($server->product->billing_period == 'daily')
-                                            {{ __('per Day') }}
-                                        @elseif($server->product->billing_period == 'hourly')
-                                            {{ __('per Hour') }}
-                                        @endif
-                                            <i data-toggle="popover" data-trigger="hover"
-                                               data-content="{{ __('Your') ." " . $credits_display_name . " ". __('are reduced') ." ". $server->product->billing_period . ". " . __("This however calculates to ") . Currency::formatForDisplay($server->product->getMonthlyPrice()) . " ". $credits_display_name . " ". __('per Month')}}"
-                                               class="fas fa-info-circle"></i>
-                                            </div>
                                         <span>
-                                            {{ $server->product->display_price }}
+                                            {{ Currency::formatForDisplay($server->product->getMonthlyPrice()) }} {{ $server->product->currency_code ?? 'EGP' }}
                                         </span>
                                     </div>
                                 </div>

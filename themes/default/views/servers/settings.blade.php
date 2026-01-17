@@ -149,11 +149,11 @@
                                 <div class="col-sm-12 col-md-6 mb-3 mb-md-0">
                                     <div class="row">
                                         <div class="col-sm-4 col-md-5">
-                                            <label>{{__('Hourly Price')}}</label>
+                                            <label>{{__('Monthly Price')}}</label>
                                         </div>
                                         <div class="col-sm-8 col-md-7">
                                             <span style="max-width: 250px;" class="d-inline-block text-truncate">
-                                              {{ Currency::formatForDisplay($server->product->getHourlyPrice()) }}
+                                              {{ Currency::formatForDisplay($server->product->getMonthlyPrice()) }} {{ $server->product->currency_code ?? 'EGP' }}
                                             </span>
                                         </div>
                                     </div>
@@ -161,11 +161,11 @@
                                 <div class="col-sm-12 col-md-6 mb-3 mb-md-0">
                                     <div class="row">
                                         <div class="col-sm-4 col-md-5">
-                                            <label>{{__('Monthly Price')}}</label>
+                                            <label>{{__('Paid Until')}}</label>
                                         </div>
                                         <div class="col-sm-8 col-md-7">
                                             <span style="max-width: 250px;" class="d-inline-block text-truncate">
-                                              {{ Currency::formatForDisplay($server->product->getMonthlyPrice()) }}
+                                              {{ $server->paid_until ? $server->paid_until->format('Y-m-d H:i') : __('Not paid') }}
                                             </span>
                                         </div>
                                     </div>
@@ -263,8 +263,7 @@
                                                     <option value="">{{__("Select the product")}}</option>
                                                       @foreach($products as $product)
                                                           @if($product->id != $server->product->id && $product->disabled == false)
-                                                            <option value="{{ $product->id }}" @if($product->doesNotFit)disabled @endif>{{ $product->name }} [ {{ $credits_display_name }} {{ $product->display_price }} @if($product->doesNotFit)] {{__('Server can´t fit on this node')}} @else @if($product->minimum_credits != null) /
-                                                                {{__("Required")}}: {{$product->display_minimum_credits}} {{ $credits_display_name }}@endif ] @endif</option>
+                                                            <option value="{{ $product->id }}" @if($product->doesNotFit)disabled @endif>{{ $product->name }} [ {{ Currency::formatForDisplay($product->getMonthlyPrice()) }} {{ $product->currency_code ?? 'EGP' }} @if($product->doesNotFit)] {{__('Server can´t fit on this node')}} @else ] @endif</option>
                                                           @endif
                                                       @endforeach
                                                   </select>
@@ -385,6 +384,45 @@
         <!-- END CUSTOM CONTENT -->
         </div>
     </section>
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title">{{ __('Billing') }}</h5>
+        </div>
+        <div class="card-body">
+            <form method="post" action="{{ route('servers.renew', ['server' => $server->id]) }}" class="mb-3">
+                @csrf
+                <div class="form-group">
+                    <label>{{ __('Billing period') }}</label>
+                    <select name="period_key" class="form-control" required>
+                        @foreach ($billing_periods as $periodKey => $seconds)
+                            <option value="{{ $periodKey }}">{{ ucfirst($periodKey) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">{{ __('Renew') }}</button>
+            </form>
+
+            <form method="post" action="{{ route('servers.resources', ['server' => $server->id]) }}">
+                @csrf
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label>{{ __('CPU') }}</label>
+                        <input type="number" name="cpu" class="form-control" min="1" value="{{ $server->custom_cpu ?? $server->product->cpu }}">
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label>{{ __('Memory (MB)') }}</label>
+                        <input type="number" name="memory" class="form-control" min="1" value="{{ $server->custom_memory ?? $server->product->memory }}">
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label>{{ __('Disk (MB)') }}</label>
+                        <input type="number" name="disk" class="form-control" min="1" value="{{ $server->custom_disk ?? $server->product->disk }}">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-outline-primary">{{ __('Update Resources') }}</button>
+            </form>
+        </div>
+    </div>
+
     <!-- END CONTENT -->
     <script type="text/javascript">
       $(".upgrade-form").submit(function (e) {
@@ -402,4 +440,3 @@
      </script>
 
 @endsection
-

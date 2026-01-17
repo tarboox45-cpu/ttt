@@ -26,7 +26,7 @@
       @endforeach
     </div>
 
-    <!-- Credits Balance -->
+    <!-- Wallet Balance -->
     <div class="flex-1 text-center lg:text-left">
       <div class="glass-card inline-flex items-center px-4 py-2 rounded-xl">
         <svg class="mr-3 h-5 w-5 text-primary-300" fill="currentColor" viewBox="0 0 20 20">
@@ -34,7 +34,7 @@
             d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z"
             clip-rule="evenodd"></path>
         </svg>
-        <span class="font-semibold text-white">{{ Currency::formatForDisplay(Auth::user()->credits) }}</span>
+        <span class="font-semibold text-white">{{ Currency::formatForDisplay(Auth::user()->wallet_balance) }} {{ config('app.currency', 'EGP') }}</span>
       </div>
     </div>
 

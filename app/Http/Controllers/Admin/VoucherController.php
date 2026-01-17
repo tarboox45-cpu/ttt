@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Events\UserUpdateCreditsEvent;
 use App\Helpers\CurrencyHelper;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -188,7 +187,6 @@ class VoucherController extends Controller
         //redeem voucher
         $voucher->redeem($request->user());
 
-        event(new UserUpdateCreditsEvent($request->user()));
 
         return response()->json([
             'success' => "{$voucher->credits} ". $general_settings->credits_display_name .' '.__('have been added to your balance!'),

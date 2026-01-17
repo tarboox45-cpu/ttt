@@ -9,6 +9,6 @@ Route::middleware(['web', 'auth'])->group(function () {
 });
 
 // Public server-to-server webhook (no auth)
-Route::post('payment/KashierWebhook', function () {
+Route::post('payment/kashier/webhook', function () {
     return \App\Extensions\PaymentGateways\Kashier\KashierExtension::webhook(request());
-})->name('payment.KashierWebhook');
+})->name('payment.kashier.webhook');

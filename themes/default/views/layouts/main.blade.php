@@ -82,20 +82,14 @@
                 <a class="px-2 nav-link" href="#" id="userDropdown" role="button" data-toggle="dropdown"
                    aria-haspopup="true" aria-expanded="false">
                         <span class="mr-1 text-gray-600 d-lg-inline">
-                            <small><i class="mr-2 fas fa-coins"></i></small>{{ Currency::formatForDisplay(Auth::user()->credits) }}
+                            <small><i class="mr-2 fas fa-wallet"></i></small>{{ Currency::formatForDisplay(Auth::user()->wallet_balance) }}
                         </span>
                 </a>
                 <div class="shadow dropdown-menu dropdown-menu-right animated--grow-in"
                      aria-labelledby="userDropdown">
-                    <a class="dropdown-item" href="{{ route('store.index') }}">
-                        <i class="mr-2 text-gray-400 fas fa-coins fa-sm fa-fw"></i>
-                        {{ __('Store') }}
-                    </a>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" data-toggle="modal" data-target="#redeemVoucherModal"
-                       href="javascript:void(0)">
-                        <i class="mr-2 text-gray-400 fas fa-money-check-alt fa-sm fa-fw"></i>
-                        {{ __('Redeem code') }}
+                    <a class="dropdown-item" href="{{ route('wallet.index') }}">
+                        <i class="mr-2 text-gray-400 fas fa-wallet fa-sm fa-fw"></i>
+                        {{ __('Wallet') }}
                     </a>
                 </div>
             </li>
@@ -589,4 +583,3 @@
 </body>
 
 </html>
-

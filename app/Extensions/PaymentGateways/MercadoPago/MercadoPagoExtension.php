@@ -4,8 +4,6 @@ namespace App\Extensions\PaymentGateways\MercadoPago;
 
 use App\Classes\PaymentExtension;
 use App\Enums\PaymentStatus;
-use App\Events\PaymentEvent;
-use App\Events\UserUpdateCreditsEvent;
 use App\Models\Payment;
 use App\Models\ShopProduct;
 use App\Models\User;
@@ -35,7 +33,13 @@ class MercadoPagoExtension extends PaymentExtension
         ];
     }
 
-    public static function getRedirectUrl(Payment $payment, ShopProduct $shopProduct, int $totalPrice): string
+    public static function getRedirectUrl(
+        Payment $payment,
+        ?ShopProduct $shopProduct,
+        int $totalPrice,
+        ?string $currency = null,
+        ?string $description = null
+    ): string
     {
         /**
          * For Mercado Pago to work correctly,
@@ -53,6 +57,8 @@ class MercadoPagoExtension extends PaymentExtension
         $user = User::findOrFail($user->id);
         $url = 'https://api.mercadopago.com/checkout/preferences';
         $settings = new MercadoPagoSettings();
+        $title = $description ?? ($shopProduct?->name ?? 'Server Purchase');
+        $currencyCode = $currency ?? ($shopProduct?->currency_code ?? 'EGP');
         try {
             $response =  Http::withHeaders([
                 'Content-Type' => 'application/json',
@@ -70,15 +76,14 @@ class MercadoPagoExtension extends PaymentExtension
                 ],
                 'items' => [
                     [
-                        'title' => "Order #{$payment->id} - " . $shopProduct->name,
+                        'title' => "Order #{$payment->id} - " . $title,
                         'quantity' => 1,
                         'unit_price' => $totalPrice,
-                        'currency_id' => $shopProduct->currency_code,
+                        'currency_id' => $currencyCode,
                     ],
                 ],
                 'external_reference' => $payment->id,
                 'metadata' => [
-                    'credit_amount' => $shopProduct->quantity,
                     'user_id' => $user->id,
                     'crtl_panel_payment_id' => $payment->id,
                 ],
@@ -150,14 +155,12 @@ class MercadoPagoExtension extends PaymentExtension
                         $payment = Payment::findOrFail($mercado['metadata']['crtl_panel_payment_id']);
                         $shopProduct = ShopProduct::findOrFail($payment->shop_item_product_id);
                         if ($status == "approved") {
-                            // Avoid double addition of credits, whether due to double requests from the paid market, or a malicious user
+                            // Avoid double processing due to repeated callbacks
                             if ($payment->status !== PaymentStatus::PAID) {
                                 $user = User::findOrFail($payment->user_id);
                                 $payment->status = PaymentStatus::PAID;
                                 $payment->save();
                                 $user->notify(new ConfirmPaymentNotification($payment));
-                                event(new PaymentEvent($user, $payment, $shopProduct));
-                                event(new UserUpdateCreditsEvent($user));
                             }
                         } else {
                             if ($status == "cancelled") {
@@ -168,7 +171,6 @@ class MercadoPagoExtension extends PaymentExtension
                                 $payment->status = PaymentStatus::PROCESSING;
                             }
                             $payment->save();
-                            event(new PaymentEvent($user, $payment, $shopProduct));
                         }
                         return response()->json(['success' => true]);
                     } else {

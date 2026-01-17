@@ -2,13 +2,8 @@
 
 namespace App\Providers;
 
-use App\Events\PaymentEvent;
-use App\Events\UserUpdateCreditsEvent;
 use App\Events\CouponUsedEvent;
 use App\Listeners\CouponUsed;
-use App\Listeners\CreateInvoice;
-use App\Listeners\UnsuspendServers;
-use App\Listeners\UserPayment;
 use App\Listeners\Verified as ListenerVerified;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
@@ -26,13 +21,6 @@ class EventServiceProvider extends ServiceProvider
     protected $listen = [
         Registered::class => [
             SendEmailVerificationNotification::class,
-        ],
-        UserUpdateCreditsEvent::class => [
-            UnsuspendServers::class,
-        ],
-        PaymentEvent::class => [
-            CreateInvoice::class,
-            UserPayment::class,
         ],
         CouponUsedEvent::class => [
             CouponUsed::class
