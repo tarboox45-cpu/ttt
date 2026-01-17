@@ -21,6 +21,55 @@
           </p>
         </div>
       </div>
+      <x-modal title="{{ __('Renew Server') }}" btnTitle="{{ __('Renew') }}"
+        btnClass="bg-primary-600 active:bg-primary-600 hover:bg-primary-700 focus:outline-none focus:shadow-outline-purple">
+        @slot('content')
+          <form action="{{ route('servers.renew', ['server' => $server->id]) }}" method="POST" id="renew-form">
+            @csrf
+            <x-label title="{{ __('Billing period') }}">
+              <x-select name="period_key" required>
+                @foreach ($billing_periods as $periodKey => $seconds)
+                  <option value="{{ $periodKey }}">{{ ucfirst($periodKey) }}</option>
+                @endforeach
+              </x-select>
+            </x-label>
+          </form>
+        @endslot
+        @slot('buttons')
+          <x-button
+            class="focus:shadow-outline-purple w-full rounded-lg border border-transparent bg-primary-600 px-5 py-3 text-sm font-medium leading-5 text-white transition-colors duration-150 hover:bg-primary-700 focus:outline-none active:bg-primary-600 sm:w-auto sm:px-4 sm:py-2"
+            type="button" onclick="document.querySelector('#renew-form').submit()">
+            {{ __('Renew') }}
+          </x-button>
+        @endslot
+      </x-modal>
+
+      <x-modal title="{{ __('Update Resources') }}" btnTitle="{{ __('Update Resources') }}"
+        btnClass="ml-4 bg-indigo-600 active:bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:shadow-outline-purple">
+        @slot('content')
+          <form action="{{ route('servers.resources', ['server' => $server->id]) }}" method="POST" id="resources-form">
+            @csrf
+            <div class="grid gap-4 md:grid-cols-2">
+              <x-label title="{{ __('CPU') }}">
+                <x-input name="cpu" type="number" min="1" value="{{ $server->custom_cpu ?? $server->product->cpu }}" />
+              </x-label>
+              <x-label title="{{ __('Memory (MB)') }}">
+                <x-input name="memory" type="number" min="1" value="{{ $server->custom_memory ?? $server->product->memory }}" />
+              </x-label>
+              <x-label title="{{ __('Disk (MB)') }}">
+                <x-input name="disk" type="number" min="1" value="{{ $server->custom_disk ?? $server->product->disk }}" />
+              </x-label>
+            </div>
+          </form>
+        @endslot
+        @slot('buttons')
+          <x-button
+            class="focus:shadow-outline-purple w-full rounded-lg border border-transparent bg-indigo-600 px-5 py-3 text-sm font-medium leading-5 text-white transition-colors duration-150 hover:bg-indigo-700 focus:outline-none active:bg-indigo-600 sm:w-auto sm:px-4 sm:py-2"
+            type="button" onclick="document.querySelector('#resources-form').submit()">
+            {{ __('Save') }}
+          </x-button>
+        @endslot
+      </x-modal>
 
       <div class="flex items-center rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
         <div class="mr-4 rounded-full bg-green-100 p-3 text-green-500 dark:bg-green-500 dark:text-green-100">
@@ -36,10 +85,11 @@
             CPU
           </p>
           <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">
-            @if ($server->product->cpu == 0)
+            @php($cpuLimit = $server->custom_cpu ?? $server->product->cpu)
+            @if ($cpuLimit == 0)
               {{ __('Unlimited') }}
             @else
-              {{ $server->product->cpu }} %
+              {{ $cpuLimit }} %
             @endif
           </p>
         </div>
@@ -56,10 +106,11 @@
           <p class="mb-2 text-sm font-medium text-gray-600 dark:text-gray-400">Memory
           </p>
           <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">
-            @if ($server->product->memory == 0)
+            @php($memoryLimit = $server->custom_memory ?? $server->product->memory)
+            @if ($memoryLimit == 0)
               {{ __('Unlimited') }}
             @else
-              {{ $server->product->memory }}MB
+              {{ $memoryLimit }}MB
             @endif
           </p>
         </div>
@@ -79,10 +130,11 @@
             {{ __('STORAGE') }}
           </p>
           <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">
-            @if ($server->product->disk == 0)
+            @php($diskLimit = $server->custom_disk ?? $server->product->disk)
+            @if ($diskLimit == 0)
               {{ __('Unlimited') }}
             @else
-              {{ $server->product->disk }}MB
+              {{ $diskLimit }}MB
             @endif
           </p>
         </div>
@@ -124,27 +176,25 @@
                 <td class="px-4 py-3">
                   <div class="flex items-center text-sm">
                     <p class="font-semibold">
-                      {{ __('Hourly Price') }}
-                    </p>
-                  </div>
-                </td>
-
-                <td class="px-4 py-3 text-sm">
-                  {{ Currency::formatForDisplay($server->product->getHourlyPrice()) }}
-                  {{ $credits_display_name }}
-                </td>
-              </tr>
-              <tr class="text-gray-700 dark:text-gray-400">
-                <td class="px-4 py-3">
-                  <div class="flex items-center text-sm">
-                    <p class="font-semibold">
                       {{ __('Monthly Price') }}
                     </p>
                   </div>
                 </td>
 
                 <td class="px-4 py-3 text-sm">
-                  {{ Currency::formatForDisplay($server->product->getMonthlyPrice()) }} {{ $credits_display_name }}
+                  {{ Currency::formatForDisplay($server->product->getMonthlyPrice()) }} {{ $server->product->currency_code ?? 'EGP' }}
+                </td>
+              </tr>
+              <tr class="text-gray-700 dark:text-gray-400">
+                <td class="px-4 py-3">
+                  <div class="flex items-center text-sm">
+                    <p class="font-semibold">
+                      {{ __('Paid Until') }}
+                    </p>
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-sm">
+                  {{ $server->paid_until ? $server->paid_until->format('Y-m-d H:i') : __('Not paid') }}
                 </td>
               </tr>
               <tr class="text-gray-700 dark:text-gray-400">
@@ -260,20 +310,35 @@
                 @foreach ($products as $product)
                   @if ($product->id != $server->product->id && $product->disabled == false)
                     <option value="{{ $product->id }}" @if ($product->doesNotFit) disabled @endif>
-                      {{ $product->name }} [ {{ $credits_display_name }} {{ $product->price }} @if ($product->doesNotFit)
+                      {{ $product->name }} [ {{ Currency::formatForDisplay($product->getMonthlyPrice()) }} {{ $product->currency_code ?? 'EGP' }} @if ($product->doesNotFit)
                         ] {{ __('Server can´t fit on this node') }}
                       @else
-                        @if ($product->minimum_credits != -1)
-                          /
-                          {{ __('Required') }}: {{ $product->minimum_credits }} {{ $credits_display_name }}
-                        @endif ]
+                        ]
                       @endif
                     </option>
                   @endif
                 @endforeach
               </x-select>
+              <div class="mt-4 grid gap-4 md:grid-cols-2">
+                <x-label title="{{ __('Billing period') }}">
+                  <x-select name="period_key" required>
+                    @foreach ($billing_periods as $periodKey => $seconds)
+                      <option value="{{ $periodKey }}">{{ ucfirst($periodKey) }}</option>
+                    @endforeach
+                  </x-select>
+                </x-label>
+                <x-label title="{{ __('CPU') }}">
+                  <x-input name="cpu" type="number" min="1" value="{{ $server->custom_cpu ?? $server->product->cpu }}" />
+                </x-label>
+                <x-label title="{{ __('Memory (MB)') }}">
+                  <x-input name="memory" type="number" min="1" value="{{ $server->custom_memory ?? $server->product->memory }}" />
+                </x-label>
+                <x-label title="{{ __('Disk (MB)') }}">
+                  <x-input name="disk" type="number" min="1" value="{{ $server->custom_disk ?? $server->product->disk }}" />
+                </x-label>
+              </div>
               <br> <strong>{{ __('Caution') }}:</strong>
-              {{ __('Upgrading/Downgrading your server will reset your billing cycle to now. Your overpayed Credits will be refunded. The price for the new billing cycle will be withdrawed') }}.
+              {{ __('Upgrading/Downgrading your server will apply pro-rata billing based on remaining time. Any additional payment will be processed before changes are applied.') }}.
               <br>
               <br> {{ __('Server will be automatically restarted once upgraded') }}
             </form>

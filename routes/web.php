@@ -3,20 +3,16 @@
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\ApplicationApiController;
 use App\Http\Controllers\Admin\InvoiceController;
-use App\Http\Controllers\Admin\LegalController;
 use App\Http\Controllers\Admin\OverViewController;
-use App\Http\Controllers\Admin\PartnerController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ServerController as AdminServerController;
 use App\Http\Controllers\Admin\SettingsController;
-use App\Http\Controllers\Admin\ShopProductController;
 use App\Http\Controllers\Admin\TicketCategoryController;
 use App\Http\Controllers\Admin\TicketsController as AdminTicketsController;
 use App\Http\Controllers\Admin\UsefulLinkController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\HomeController;
@@ -25,7 +21,8 @@ use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\ProductController as FrontProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServerController;
-use App\Http\Controllers\StoreController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\WalletController;
 use App\Http\Controllers\TermsController;
 use App\Http\Controllers\TicketsController;
 use App\Http\Controllers\TranslationController;
@@ -202,6 +199,9 @@ Route::middleware(['web', 'auth', 'checkSuspended', 'verify.identity'])->group(f
     Route::patch('/servers/cancel/{server}', [ServerController::class, 'cancel'])->name('servers.cancel');  
     Route::post('/servers/validateDeploymentVariables', [ServerController::class, 'validateDeploymentVariables'])->name('servers.validateDeploymentVariables');  
     Route::patch('/servers/{server}/billing_priority', [ServerController::class, 'updateBillingPriority'])->name('servers.updateBillingPriority');  
+    Route::post('/servers/purchase', [ServerController::class, 'store'])->name('servers.purchase');
+    Route::post('/servers/{server}/renew', [ServerController::class, 'renew'])->name('servers.renew');
+    Route::post('/servers/{server}/resources', [ServerController::class, 'updateResources'])->name('servers.resources');
     Route::delete('/servers/{server}', [ServerController::class, 'destroy'])->name('servers.destroy');  
     Route::patch('/servers/{server}', [ServerController::class, 'update'])->name('servers.update');  
     Route::resource('servers', ServerController::class);  
@@ -217,7 +217,6 @@ Route::middleware(['web', 'auth', 'checkSuspended', 'verify.identity'])->group(f
 
     Route::post('profile/selfdestruct', [ProfileController::class, 'selfDestroyUser'])->name('profile.selfDestroyUser');  
     Route::resource('profile', ProfileController::class);  
-    Route::resource('store', StoreController::class);  
     Route::get('preferences', [PreferencesController::class, 'index'])->name('preferences.index');  
     Route::post('preferences', [PreferencesController::class, 'update'])->name('preferences.update');  
 
@@ -226,16 +225,12 @@ Route::middleware(['web', 'auth', 'checkSuspended', 'verify.identity'])->group(f
     Route::get('/products/locations/egg/{egg?}', [FrontProductController::class, 'getLocationsBasedOnEgg'])->name('products.locations.egg');  
     Route::get('/products/products/{egg?}/{location?}', [FrontProductController::class, 'getProductsBasedOnLocation'])->name('products.products.location');  
 
-    // Payments  
-    Route::get('checkout/{shopProduct}', [PaymentController::class, 'checkOut'])->name('checkout');  
-    Route::post('payment/pay', [PaymentController::class, 'pay'])->name('payment.pay');  
-    Route::get('payment/FreePay/{shopProduct}', [PaymentController::class, 'FreePay'])->name('payment.FreePay');  
-    Route::get('payment/Cancel', [PaymentController::class, 'Cancel'])->name('payment.Cancel');  
+    // Checkout
+    Route::get('checkout/{payment}', [CheckoutController::class, 'show'])->name('checkout.show');
+    Route::post('checkout/{payment}', [CheckoutController::class, 'pay'])->name('checkout.pay');
+    Route::get('wallet', [WalletController::class, 'index'])->name('wallet.index');
 
     Route::get('users/logbackin', [UserController::class, 'logBackIn'])->name('users.logbackin');  
-
-    // Voucher redeem  
-    Route::post('/voucher/redeem', [VoucherController::class, 'redeem'])->middleware('throttle:5,1')->name('voucher.redeem');  
 
     // Ticket user  
     Route::get('ticket', [TicketsController::class, 'index'])->name('ticket.index');  
@@ -286,13 +281,6 @@ Route::middleware(['web', 'auth', 'checkSuspended', 'verify.identity'])->group(f
         Route::patch('products/disable/{product}', [ProductController::class, 'disable'])->name('products.disable');  
         Route::resource('products', ProductController::class);  
 
-        // Store  
-        Route::get('store/datatable', [ShopProductController::class, 'datatable'])->name('store.datatable');  
-        Route::patch('store/disable/{shopProduct}', [ShopProductController::class, 'disable'])->name('store.disable');  
-        Route::resource('store', ShopProductController::class)->parameters([  
-            'store' => 'shopProduct',  
-        ]);  
-
         // Payments  
         Route::get('payments/datatable', [PaymentController::class, 'datatable'])->name('payments.datatable');  
         Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');  
@@ -309,17 +297,6 @@ Route::middleware(['web', 'auth', 'checkSuspended', 'verify.identity'])->group(f
         // Useful links  
         Route::get('usefullinks/datatable', [UsefulLinkController::class, 'datatable'])->name('usefullinks.datatable');  
         Route::resource('usefullinks', UsefulLinkController::class);  
-
-        // Vouchers  
-        Route::get('vouchers/datatable', [VoucherController::class, 'datatable'])->name('vouchers.datatable');  
-        Route::get('vouchers/{voucher}/usersdatatable', [VoucherController::class, 'usersdatatable'])->name('vouchers.usersdatatable');  
-        Route::get('vouchers/{voucher}/users', [VoucherController::class, 'users'])->name('vouchers.users');  
-        Route::resource('vouchers', VoucherController::class);  
-
-        // Partners  
-        Route::get('partners/datatable', [PartnerController::class, 'datatable'])->name('partners.datatable');  
-        Route::get('partners/{voucher}/users', [PartnerController::class, 'users'])->name('partners.users');  
-        Route::resource('partners', PartnerController::class);  
 
         // Coupons  
         Route::get('coupons/datatable', [CouponController::class, 'dataTable'])->name('coupons.datatable');  

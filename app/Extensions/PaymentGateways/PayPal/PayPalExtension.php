@@ -4,8 +4,6 @@ namespace App\Extensions\PaymentGateways\PayPal;
 
 use App\Classes\PaymentExtension;
 use App\Enums\PaymentStatus;
-use App\Events\PaymentEvent;
-use App\Events\UserUpdateCreditsEvent;
 use App\Models\Payment;
 use App\Models\ShopProduct;
 use App\Models\User;
@@ -40,10 +38,13 @@ class PayPalExtension extends PaymentExtension
 
     public static function getRedirectUrl(
         Payment $payment,
-        ShopProduct $shopProduct,
-        int $totalPrice
+        ?ShopProduct $shopProduct,
+        int $totalPrice,
+        ?string $currency = null,
+        ?string $description = null
     ): string {
-        // Convert credits → USD (2 decimal places)
+        $currencyCode = $currency ?: 'USD';
+        $description = $description ?? ($shopProduct?->display ?? 'Server Purchase');
         $amountUsd = number_format($totalPrice / 1000, 2, '.', '');
 
         Log::info('PayPal Order Create', [
@@ -58,13 +59,13 @@ class PayPalExtension extends PaymentExtension
             'intent' => 'CAPTURE',
             'purchase_units' => [[
                 'reference_id' => uniqid('xhost_', true),
-                'description'  => $shopProduct->display,
+                'description'  => $description,
                 'amount' => [
-                    'currency_code' => 'USD',
+                    'currency_code' => $currencyCode,
                     'value' => $amountUsd,
                     'breakdown' => [
                         'item_total' => [
-                            'currency_code' => 'USD',
+                            'currency_code' => $currencyCode,
                             'value' => $amountUsd,
                         ],
                     ],
@@ -127,8 +128,6 @@ class PayPalExtension extends PaymentExtension
                 'payment_id' => $response->result->id,
             ]);
 
-            event(new UserUpdateCreditsEvent($user));
-            event(new PaymentEvent($user, $payment, $shopProduct));
 
             Redirect::route('home')
                 ->with('success', 'Payment completed successfully')

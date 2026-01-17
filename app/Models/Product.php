@@ -36,7 +36,6 @@ class Product extends Model
      */
     protected $appends = [
         'display_price',
-        'display_minimum_credits',
     ];
 
     protected $casts = [
@@ -71,17 +70,6 @@ class Product extends Model
         );
     }
 
-    /**
-     * Set the minimum credits to be in cents.
-     *
-     * @return Attribute
-     */
-    protected function minimumCredits(): Attribute
-    {
-        return Attribute::make(
-            set: fn ($value) => $value ? Currency::prepareForDatabase($value) : null
-        );
-    }
 
     public function getHourlyPrice()
     {
@@ -106,25 +94,7 @@ class Product extends Model
 
     public function getMonthlyPrice()
     {
-        // calculate the hourly price with the billing period
-        switch($this->billing_period) {
-            case 'hourly':
-                return $this->price * 24 * 30;
-            case 'daily':
-                return $this->price * 30;
-            case 'weekly':
-                return $this->price * 4;
-            case 'monthly':
-                return $this->price;
-            case 'quarterly':
-                return $this->price / 3;
-            case 'half-annually':
-                return $this->price / 6;
-            case 'annually':
-                return $this->price / 12;
-            default:
-                return $this->price;
-        }
+        return $this->price;
     }
 
     /**
@@ -135,16 +105,6 @@ class Product extends Model
     public function getDisplayPriceAttribute()
     {
         return Currency::formatForDisplay($this->price);
-    }
-
-    /**
-     * Get the display minimum credits formatted.
-     *
-     * @return string|null
-     */
-    public function getDisplayMinimumCreditsAttribute()
-    {
-        return $this->minimum_credits ? Currency::formatForDisplay($this->minimum_credits) : null;
     }
 
     public function getWeeklyPrice()

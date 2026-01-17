@@ -114,7 +114,7 @@
             color: white;
         }
 
-        .credits-display {
+        .wallet-display {
             display: flex;
             align-items: center;
             gap: 8px;
@@ -635,7 +635,7 @@
                 padding: 15px;
             }
             
-            .credits-display {
+            .wallet-display {
                 font-size: 0.75rem;
                 padding: 4px 8px;
             }
@@ -750,10 +750,10 @@ class="dark:bg-gray-900">
             <!-- Right Section: Credits and User Menu -->
             <div class="flex items-center gap-4">
                 <!-- Credits Display -->
-                <div class="credits-display">
+                <div class="wallet-display">
                     <i class="fas fa-wallet text-green-400"></i>
                     <span class="font-semibold text-white">
-                        {{ Currency::formatForDisplay(Auth::user()->credits) }}
+                        {{ Currency::formatForDisplay(Auth::user()->wallet_balance) }}
                     </span>
                 </div>
 
@@ -1167,10 +1167,10 @@ class="dark:bg-gray-900">
                             </div>
                             <div>
                                 <p class="text-xs font-medium text-gray-400">
-                                    {{ $general_settings->credits_display_name }}
+                                    {{ __('Wallet') }}
                                 </p>
                                 <p class="text-lg sm:text-xl font-bold text-white">
-                                    {{ Currency::formatForDisplay(Auth::user()->credits) }}
+                                    {{ Currency::formatForDisplay(Auth::user()->wallet_balance) }}
                                 </p>
                             </div>
                         </div>
@@ -1181,32 +1181,6 @@ class="dark:bg-gray-900">
                         Available balance
                     </div>
                 </div>
-
-                @if ($credits > 10 && $usage > 0)
-                <!-- Time Left Card -->
-                <div class="stat-card gradient-border">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-3 sm:gap-4">
-                            <div class="rounded-xl bg-gradient-to-br from-purple-500/20 to-purple-600/10 p-2 sm:p-3 text-purple-400">
-                                <i class="fas fa-clock text-lg sm:text-xl"></i>
-                            </div>
-                            <div>
-                                <p class="text-xs font-medium text-gray-400">
-                                    {{ $timeLeft['message'] }}
-                                </p>
-                                <p class="text-lg sm:text-xl font-bold text-white">
-                                    {{ $timeLeft['value'] }}<sup class="text-xs">{{ $timeLeft['unit'] }}</sup>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="w-6 h-1 sm:w-8 sm:h-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-500"></div>
-                    </div>
-                    <div class="mt-3 flex items-center text-xs text-gray-400">
-                        <i class="fas fa-clock mr-2"></i>
-                        Estimated time remaining
-                    </div>
-                </div>
-                @endif
 
                 <!-- Performance Card -->
                 <div class="stat-card gradient-border">
@@ -1804,9 +1778,9 @@ class="dark:bg-gray-900">
                     });
                     
                     if (result.value.new_balance !== undefined) {
-                        const creditsDisplay = document.querySelector('.credits-display span');
-                        if (creditsDisplay) {
-                            creditsDisplay.textContent = result.value.new_balance;
+                        const walletDisplay = document.querySelector('.wallet-display span');
+                        if (walletDisplay) {
+                            walletDisplay.textContent = result.value.new_balance;
                         }
                     }
                 }

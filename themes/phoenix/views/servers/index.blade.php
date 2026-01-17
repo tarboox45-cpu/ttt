@@ -187,8 +187,6 @@
                             {{ __('MySQL Databases') }}: {{ $server->product->databases }} <br />
                             {{ __('Allocations') }}: {{ $server->product->allocations }} <br />
                             {{ __('OOM Killer') }}: {{ $server->product->oom_killer ? __('enabled') : __('disabled') }}
-                            <br />
-                            {{ __('Billing Period') }}: {{ $server->product->billing_period }}
                           </p>
                         @endslot
                         <x-icon icon="ph:info-bold" width="20" height="20" class="ml-1 mt-1" />
@@ -199,41 +197,12 @@
                     <td class="px-4 py-3">
                       <div class="flex items-center text-sm">
                         <p class="font-semibold">
-                          {{ __('Price') }}
-                          <span class="font-normal text-gray-600 dark:text-gray-400/75">
-                            ({{ $credits_display_name }})
-                          </span>
+                          {{ __('Monthly price') }}
                         </p>
                       </div>
                     </td>
                     <td class="flex items-center gap-2 px-4 py-3 text-sm">
-                      {{ $server->product->display_price }}
-                      <span class="font-normal text-gray-600 dark:text-gray-400/75">
-                        @if ($server->product->billing_period == 'monthly')
-                          {{ __('per Month') }}
-                        @elseif($server->product->billing_period == 'half-annually')
-                          {{ __('per 6 Months') }}
-                        @elseif($server->product->billing_period == 'quarterly')
-                          {{ __('per 3 Months') }}
-                        @elseif($server->product->billing_period == 'annually')
-                          {{ __('per Year') }}
-                        @elseif($server->product->billing_period == 'weekly')
-                          {{ __('per Week') }}
-                        @elseif($server->product->billing_period == 'daily')
-                          {{ __('per Day') }}
-                        @elseif($server->product->billing_period == 'hourly')
-                          {{ __('per Hour') }}
-                        @endif
-                      </span>
-
-                      <x-tooltip html pos="top" class="border-none">
-                        @slot('content')
-                          {{ __('Your') . ' ' . $credits_display_name . ' ' . __('are reduced') . ' ' . $server->product->billing_period . '. ' }}
-                          <br />
-                          {{ __('This however calculates to ') . Currency::formatForDisplay($server->product->getMonthlyPrice()) . ' ' . $credits_display_name . ' ' . __('per Month') }}
-                        @endslot
-                        <x-icon icon="ph:info-bold" width="20" height="20" class="ml-1 mt-1" />
-                      </x-tooltip>
+                      {{ Currency::formatForDisplay($server->product->getMonthlyPrice()) }} {{ $server->product->currency_code ?? 'EGP' }}
                     </td>
                   </tr>
                 </tbody>

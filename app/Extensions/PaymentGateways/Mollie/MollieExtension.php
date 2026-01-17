@@ -4,8 +4,6 @@ namespace App\Extensions\PaymentGateways\Mollie;
 
 use App\Classes\PaymentExtension;
 use App\Enums\PaymentStatus;
-use App\Events\PaymentEvent;
-use App\Events\UserUpdateCreditsEvent;
 use App\Models\Payment;
 use App\Models\ShopProduct;
 use App\Models\User;
@@ -112,8 +110,6 @@ class MollieExtension extends PaymentExtension
                 $payment->status = PaymentStatus::PAID;
                 $payment->save();
                 $user->notify(new ConfirmPaymentNotification($payment));
-                event(new PaymentEvent($user, $payment, $shopProduct));
-                event(new UserUpdateCreditsEvent($user));
             }
         } catch (Exception $ex) {
             Log::error('Mollie Payment Webhook: ' . $ex->getMessage());

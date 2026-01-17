@@ -4,11 +4,9 @@ namespace App\Extensions\PaymentGateways\Kashier;
 
 use App\Classes\PaymentExtension;
 use App\Enums\PaymentStatus;
-use App\Events\PaymentEvent;
-use App\Events\UserUpdateCreditsEvent;
 use App\Models\Payment;
-use App\Models\ShopProduct;
 use App\Models\User;
+use App\Jobs\HandlePaidInvoiceJob;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +19,7 @@ class KashierExtension extends PaymentExtension
             'name' => 'Kashier',
             'description' => 'Kashier payment gateway (Payment Sessions + Webhook)',
             'RoutesIgnoreCsrf' => [
-                'payment/KashierWebhook',
+                'payment/kashier/webhook',
             ],
         ];
     }
@@ -29,11 +27,17 @@ class KashierExtension extends PaymentExtension
     /**
      * Create Kashier Payment Session and return the hosted URL to redirect the customer.
      */
-    public static function getRedirectUrl(Payment $payment, ShopProduct $shopProduct, $totalPrice): string
+    public static function getRedirectUrl(
+        Payment $payment,
+        ?\App\Models\ShopProduct $shopProduct,
+        int $totalPrice,
+        ?string $currency = null,
+        ?string $description = null
+    ): string
     {
         $settings = new KashierSettings();
 
-        [$baseUrl, $merchantId, $authorizationKey, $apiKey, $mode] = self::resolveEnvironment($settings);
+        [$baseUrl, $merchantId, $authorizationKey, $apiKey] = self::resolveEnvironment($settings);
 
         if (empty($merchantId) || empty($authorizationKey) || empty($apiKey)) {
             throw new \RuntimeException('Kashier credentials are missing. Please configure them in Admin -> Settings -> Kashier.');
@@ -42,10 +46,11 @@ class KashierExtension extends PaymentExtension
         // Prices in this project are stored in thousandths (see ShopProduct/CurrencyHelper).
         // Kashier expects a decimal string in currency units (e.g. "100.00").
         $amount = number_format(round(((float)$totalPrice) / 1000, 2), 2, '.', '');
+        $currencyCode = strtoupper($currency ?: ($shopProduct?->currency_code ?? 'EGP'));
 
-        $serverWebhook = route('payment.KashierWebhook');
+        $serverWebhook = route('payment.kashier.webhook');
         if (!empty($settings->webhook_token)) {
-            $serverWebhook = route('payment.KashierWebhook', ['token' => $settings->webhook_token]);
+            $serverWebhook = route('payment.kashier.webhook', ['token' => $settings->webhook_token]);
         }
 
         $payload = [
@@ -54,16 +59,12 @@ class KashierExtension extends PaymentExtension
             'maxFailureAttempts' => 3,
             'paymentType' => 'credit',
             'amount' => $amount,
-            'currency' => strtoupper($shopProduct->currency_code),
+            'currency' => $currencyCode,
 
             // Order identifier
             // Kashier Payment Sessions API rejects unknown fields; some docs mention "orderId",
             // but the endpoint accepts "order" (and returns it as merchantOrderId in callbacks/webhooks).
             'order' => (string)$payment->id,
-
-            // Keep merchantOrderId ONLY if your Kashier account accepts it.
-            // If you ever see "\"merchantOrderId\" is not allowed", remove the next line.
-            'merchantOrderId' => (string)$payment->id,
 
             // Merchant account
             'merchantId' => $merchantId,
@@ -81,8 +82,8 @@ class KashierExtension extends PaymentExtension
             'metaData' => [
                 'payment_id' => (string)$payment->id,
                 'user_id' => (string)$payment->user_id,
-                'product_id' => (string)$shopProduct->id,
-                'product' => (string)$shopProduct->display,
+                'product_id' => (string)($shopProduct?->id ?? ''),
+                'product' => (string)($description ?? ($shopProduct?->display ?? 'Server Purchase')),
             ],
         ];
 
@@ -149,7 +150,7 @@ class KashierExtension extends PaymentExtension
     public static function webhook(Request $request)
     {
         $settings = new KashierSettings();
-        [, , , $apiKey, ] = self::resolveEnvironment($settings);
+        [, , , $apiKey] = self::resolveEnvironment($settings);
 
         if (!empty($settings->webhook_token)) {
             $token = (string)$request->query('token');
@@ -245,7 +246,7 @@ class KashierExtension extends PaymentExtension
         }
 
         if ($transactionId !== '') {
-            $payment->payment_id = $transactionId;
+            $payment->gateway_transaction_id = $transactionId;
         }
 
         if ($newStatus) {
@@ -256,13 +257,7 @@ class KashierExtension extends PaymentExtension
 
         // Only fire the business logic once the payment is PAID.
         if ($payment->status === PaymentStatus::PAID) {
-            $user = User::find($payment->user_id);
-            if ($user) {
-                $shopProduct = ShopProduct::find($payment->shop_item_product_id);
-
-                event(new PaymentEvent($user, $payment, $shopProduct));
-                event(new UserUpdateCreditsEvent($user));
-            }
+            HandlePaidInvoiceJob::dispatch($payment->id);
         }
 
         return response('OK', 200);
@@ -276,8 +271,7 @@ class KashierExtension extends PaymentExtension
         $merchantId = $useTest ? (string)$settings->test_merchant_id : (string)$settings->merchant_id;
         $authorizationKey = $useTest ? (string)$settings->test_authorization_key : (string)$settings->authorization_key;
         $apiKey = $useTest ? (string)$settings->test_api_key : (string)$settings->api_key;
-        $mode = $useTest ? 'test' : 'live';
 
-        return [$baseUrl, $merchantId, $authorizationKey, $apiKey, $mode];
+        return [$baseUrl, $merchantId, $authorizationKey, $apiKey];
     }
 }

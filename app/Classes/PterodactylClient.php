@@ -270,6 +270,7 @@ class PterodactylClient
     public function createServer(Server $server, Egg $egg, int $allocationId, mixed $eggVariables = null)
     {
        try {
+            $limits = $this->resolveLimits($server);
             $response = $this->application->post('application/servers', [
                 'name' => $server->name,
                 'external_id' => $server->id,
@@ -280,11 +281,11 @@ class PterodactylClient
                 'environment' => $this->getEnvironmentVariables($egg, $eggVariables),
                 'oom_disabled' => !$server->product->oom_killer,
                 'limits' => [
-                    'memory' => $server->product->memory,
+                    'memory' => $limits['memory'],
                     'swap' => $server->product->swap,
-                    'disk' => $server->product->disk,
+                    'disk' => $limits['disk'],
                     'io' => $server->product->io,
-                    'cpu' => $server->product->cpu,
+                    'cpu' => $limits['cpu'],
                 ],
                 'feature_limits' => [
                     'databases' => $server->product->databases,
@@ -408,15 +409,21 @@ class PterodactylClient
      * @param  Product  $product
      * @return Response
      */
-    public function updateServer(Server $server, Product $product)
+    public function updateServer(Server $server, Product $product, ?array $customLimits = null)
     {
+        $limits = $customLimits ?? [
+            'memory' => $server->custom_memory ?? $product->memory,
+            'disk' => $server->custom_disk ?? $product->disk,
+            'cpu' => $server->custom_cpu ?? $product->cpu,
+        ];
+
         return $this->application->patch("application/servers/{$server->pterodactyl_id}/build", [
             'allocation' => $server->allocation,
-            'memory' => $product->memory,
+            'memory' => $limits['memory'],
             'swap' => $product->swap,
-            'disk' => $product->disk,
+            'disk' => $limits['disk'],
             'io' => $product->io,
-            'cpu' => $product->cpu,
+            'cpu' => $limits['cpu'],
             'threads' => null,
             'oom_disabled' => !$server->product->oom_killer,
             'feature_limits' => [
@@ -506,5 +513,14 @@ class PterodactylClient
         }
 
         return $environment;
+    }
+
+    private function resolveLimits(Server $server): array
+    {
+        return [
+            'memory' => $server->custom_memory ?? $server->product->memory,
+            'disk' => $server->custom_disk ?? $server->product->disk,
+            'cpu' => $server->custom_cpu ?? $server->product->cpu,
+        ];
     }
 }

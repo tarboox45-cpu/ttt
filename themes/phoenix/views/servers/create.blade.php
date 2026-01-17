@@ -10,7 +10,7 @@
     </div>
 
     <!-- FORM -->
-    <form action="{{ route('servers.store') }}" method="POST" class="" x-on:submit="submitClicked = true"
+    <form action="{{ route('servers.purchase') }}" method="POST" class="" x-on:submit="submitClicked = true"
       id="serverForm">
       @csrf
       @method('POST')
@@ -230,19 +230,6 @@
                       <td class="px-4 py-3 text-sm" x-text="billingPeriodTranslations[product.billing_period]">
                       </td>
                     </tr>
-                    <tr>
-                      <td class="py-3 pr-4">
-                        <div class="flex items-center gap-2 text-sm">
-                          <x-icon class="w-4 text-sm" icon="fa-solid:clock" />
-                          <p class="font-semibold">
-                            {{ __('Minimum') }} {{ $credits_display_name }}
-                          </p>
-                        </div>
-                      </td>
-                      <td class="px-4 py-3 text-sm"
-                        x-text="!product.minimum_credits ? '{{ Currency::formatForDisplay($min_credits_to_make_server) }}' : product.display_minimum_credits">
-                      </td>
-                    </tr>
                   </tbody>
                 </table>
               </div>
@@ -253,21 +240,19 @@
 
               <div class="mt-4 rounded-lg border border-gray-300 dark:border-gray-600">
                 <div class="flex justify-between p-2">
-                  <span class="d-inline-block mr-4"
-                    x-text="'{{ __('Price') }}' + ' (' + billingPeriodTranslations[product.billing_period] + ')'">
+                  <span class="d-inline-block mr-4">
+                    {{ __('Monthly price') }}
                   </span>
-                  <span class="d-inline-block" x-text="product.display_price + ' {{ $credits_display_name }}'"></span>
+                  <span class="d-inline-block" x-text="product.display_price"></span>
                 </div>
               </div>
 
               <div class="mt-4 flex gap-4">
                 <button type="button"
-                  :disabled="(product.minimum_credits > user.credits && product.price > user.credits) ||
-                  product.doesNotFit == true ||
+                  :disabled="product.doesNotFit == true ||
                       product.servers_count >= product.serverlimit && product.serverlimit != 0 ||
                       submitClicked"
-                  :class="(product.minimum_credits > user.credits && product.price > user.credits) ||
-                  product.doesNotFit == true ||
+                  :class="product.doesNotFit == true ||
                       submitClicked ? 'disabled' : ''"
                   class="focus:shadow-outline-purple w-full rounded-lg border border-transparent bg-primary-600 px-4 py-2 text-sm font-medium leading-5 text-white transition-colors duration-150 hover:bg-primary-700 focus:outline-none active:bg-primary-600"
                   @click="setProduct(product.id);"
@@ -275,21 +260,38 @@
                     ? '{{ __('Server cant fit on this Location') }}'
                     : (product.servers_count >= product.serverlimit && product.serverlimit != 0
                         ? '{{ __('Max. Servers with configuration reached') }}'
-                        : (product.minimum_credits > user.credits && product.price > user.credits
-                            ? '{{ __('Not enough') }} {{ $credits_display_name }}!'
-                            : '{{ __('Create server') }}'))">
+                        : '{{ __('Create server') }}')">
                 </button>
-                @if (env('APP_ENV') == 'local' || $store_enabled)
-                  <template x-if="product.price > user.credits || product.minimum_credits > user.credits">
-                    <a href="{{ route('store.index') }}"
-                      class="focus:shadow-outline-purple focus:shadow-outline-purple flex w-full items-center justify-center rounded-md border border-transparent bg-yellow-600 px-4 py-2 text-sm font-medium leading-5 text-white transition-colors duration-150 hover:bg-yellow-700 focus:outline-none focus:ring focus:ring-yellow-200 focus:ring-opacity-50 active:bg-yellow-600">
-                      {{ __('Buy more') }} {{ $credits_display_name }}
-                    </a>
-                  </template>
-                @endif
               </div>
             </div>
           </template>
+        </div>
+      </div>
+
+      <div class="mt-6 grid gap-4 md:grid-cols-2">
+        <div>
+          <x-label title="{{ __('Billing period') }}">
+            <x-select name="period_key" required>
+              @foreach ($billing_periods as $periodKey => $seconds)
+                <option value="{{ $periodKey }}">{{ ucfirst($periodKey) }}</option>
+              @endforeach
+            </x-select>
+          </x-label>
+        </div>
+        <div>
+          <x-label title="{{ __('CPU (within plan limits)') }}">
+            <x-input name="cpu" type="number" min="1" placeholder="{{ __('Default') }}" />
+          </x-label>
+        </div>
+        <div>
+          <x-label title="{{ __('Memory (MB)') }}">
+            <x-input name="memory" type="number" min="1" placeholder="{{ __('Default') }}" />
+          </x-label>
+        </div>
+        <div>
+          <x-label title="{{ __('Disk (MB)') }}">
+            <x-input name="disk" type="number" min="1" placeholder="{{ __('Default') }}" />
+          </x-label>
         </div>
       </div>
 
@@ -533,11 +535,6 @@
 
         getProductOptionText(product) {
           let text = product.name + ' (' + product.description + ')';
-
-          if (product.minimum_credits > this.user.credits) {
-            return '{{ __('Not enough credits!') }} | ' + text;
-          }
-
           return text;
         },
 
