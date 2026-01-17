@@ -1,0 +1,402 @@
+@import url("unreset.css");
+@import "select2.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* تحسينات التصميم بتدرجات الأزرق الغامق */
+:root {
+    --deep-blue-50: #0f172a;
+    --deep-blue-100: #1e293b;
+    --deep-blue-200: #334155;
+    --deep-blue-300: #475569;
+    --deep-blue-400: #64748b;
+    --deep-blue-500: #94a3b8;
+    --deep-blue-600: #cbd5e1;
+    --deep-blue-700: #e2e8f0;
+    --deep-blue-800: #f1f5f9;
+    --deep-blue-900: #f8fafc;
+}
+
+body {
+    font-family: "Inter", sans-serif;
+    @apply bg-gradient-to-br from-[var(--deep-blue-50)] to-[var(--deep-blue-200)] text-gray-100;
+}
+
+/* تحسين الروابط */
+a[target="_blank"] {
+    @apply underline text-blue-300 hover:text-blue-100 transition-colors duration-200;
+}
+
+/* تحسين TinyMCE Editor */
+.tinymce-phoenix {
+    @apply bg-gradient-to-b from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] border border-blue-800/30 text-gray-100 rounded-lg shadow-lg;
+}
+
+.tox .tox-edit-area__iframe {
+    @apply bg-gradient-to-b from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] !text-gray-100;
+}
+
+.tox-tinymce {
+    @apply !rounded-lg border border-blue-800/30 shadow-lg;
+}
+
+.tox-tinymce,
+.tox .tox-menubar,
+.tox .tox-toolbar-overlord,
+.tox-toolbar__primary,
+.tox .tox-statusbar,
+.tox .tox-toolbar__group,
+.tox .tox-edit-area__iframe {
+    @apply !bg-gradient-to-b from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] !border-blue-800/30;
+}
+
+.tox .tox-toolbar__primary {
+    border-bottom: 1px solid rgba(59, 130, 246, 0.2);
+    background: linear-gradient(135deg, var(--deep-blue-100), var(--deep-blue-200));
+}
+
+/* تحسين العناصر المعطلة */
+.disabled,
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+    @apply pointer-events-none cursor-not-allowed opacity-40 bg-gray-700/50 border-gray-600/50;
+}
+
+/* تحسين شريط التقدم */
+.pace {
+    --pace-color: rgb(96 165 250);
+    background: linear-gradient(90deg, var(--deep-blue-100), var(--deep-blue-200));
+}
+
+/* تحسين DataTables */
+#datatable_filter > label > input {
+    @apply block w-full m-0 text-sm bg-gradient-to-b from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] border-blue-700/40 focus:border-blue-400 focus:outline-none text-gray-100 rounded-lg shadow-lg border-0 focus:ring-2 ring-blue-500/30 focus:ring-opacity-50 transition-all duration-200;
+    backdrop-filter: blur(10px);
+}
+
+#datatable_filter > label {
+    @apply block text-sm text-left mx-1 mb-4 text-blue-200;
+}
+
+table.dataTable {
+    margin: 0 !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    @apply bg-gradient-to-b from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] rounded-lg overflow-hidden shadow-lg;
+}
+
+table.dataTable th {
+    @apply bg-gradient-to-r from-blue-900/40 to-blue-800/20 text-blue-100 border-b border-blue-700/30 font-semibold py-3 px-4;
+}
+
+table.dataTable td {
+    @apply bg-transparent text-gray-200 border-b border-blue-800/20 py-3 px-4;
+}
+
+table.dataTable th.sorting {
+    white-space: nowrap;
+    width: auto !important;
+    @apply hover:bg-blue-800/30 transition-colors duration-150 cursor-pointer;
+}
+
+#datatable_wrapper > div.row {
+    @apply overflow-auto rounded-lg flex justify-between items-center flex-row gap-4 relative;
+}
+
+#datatable_wrapper > div:nth-child(1) > div:nth-child(2) {
+    @apply w-full;
+}
+
+#datatable_wrapper > div:nth-child(3) {
+    display: none;
+}
+
+#datatable_wrapper > div:nth-child(2) {
+    @apply border border-blue-800/30 rounded-lg bg-gradient-to-br from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] shadow-lg;
+}
+
+#datatable_length > label > select {
+    @apply block w-full text-sm bg-gradient-to-b from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] border-blue-700/40 focus:border-blue-400 focus:outline-none text-gray-100 rounded-lg shadow-lg border-0 focus:ring-2 ring-blue-500/30 focus:ring-opacity-50 transition-all duration-200;
+}
+
+#datatable_length > label {
+    @apply block mb-4 font-medium text-sm text-blue-200;
+}
+
+.select2-container--tailwindcss-3 .select2-results__options {
+    max-height: 100% !important;
+    @apply bg-gradient-to-b from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] border border-blue-800/30 rounded-lg shadow-lg;
+}
+
+/* تحسين Popovers */
+.popover {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1060;
+    display: none;
+    max-width: 276px;
+    padding: 1px;
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: normal;
+    line-height: 1.42857143;
+    text-align: left;
+    text-align: start;
+    text-decoration: none;
+    text-shadow: none;
+    text-transform: none;
+    letter-spacing: normal;
+    word-break: normal;
+    word-spacing: normal;
+    word-wrap: normal;
+    white-space: normal;
+    -webkit-background-clip: padding-box;
+    background-clip: padding-box;
+    border-radius: 8px;
+    -webkit-box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+
+    line-break: auto;
+
+    @apply flex items-center bg-gradient-to-b from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] border border-blue-800/30 rounded-lg text-gray-100;
+}
+
+.popover.top {
+    margin-top: -10px;
+}
+
+.popover.right {
+    margin-left: 10px;
+}
+
+.popover.bottom {
+    margin-top: 10px;
+}
+
+.popover.left {
+    margin-left: -10px;
+}
+
+.popover-title {
+    padding: 12px 16px;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    background: linear-gradient(135deg, var(--deep-blue-100), var(--deep-blue-200));
+    border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+    border-radius: 8px 8px 0 0;
+    @apply text-blue-100;
+}
+
+.popover-content {
+    padding: 12px 16px;
+    @apply text-gray-200;
+}
+
+.popover > .arrow {
+    border-width: 11px;
+}
+
+.popover > .arrow:after {
+    content: "";
+    border-width: 10px;
+}
+
+.popover.top > .arrow:after {
+    @apply border-t-[var(--deep-blue-100)];
+}
+
+.popover.right > .arrow:after {
+    @apply border-r-[var(--deep-blue-100)];
+}
+
+.popover.bottom > .arrow:after {
+    @apply border-b-[var(--deep-blue-100)];
+}
+
+.popover.left > .arrow:after {
+    @apply border-l-[var(--deep-blue-100)];
+}
+
+/* تحسين SweetAlert2 */
+.swal2-popup.swal2-toast {
+    color: white !important;
+    @apply bg-gradient-to-br from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] border border-blue-800/30 rounded-lg shadow-xl;
+}
+
+.swal2-toast {
+    @apply !flex items-center;
+}
+
+div:where(.swal2-container) .swal2-select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.5rem center;
+    background-repeat: no-repeat;
+    background-size: 1.5em 1.5em;
+    padding-right: 2.5rem;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    @apply bg-gradient-to-b from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] border-blue-700/40 text-gray-100 rounded-lg;
+}
+
+.swal2-modal .swal2-icon {
+    display: none !important;
+}
+
+.swal2-validation-message {
+    @apply text-sm text-red-300 bg-transparent font-medium m-1;
+}
+
+.swal2-confirm {
+    @apply min-w-[100px] focus:ring-2 focus:ring-blue-500/30 w-full px-5 py-3 text-sm font-medium leading-5 text-white transition-all duration-200 bg-gradient-to-r from-blue-600 to-blue-700 border border-blue-500/30 rounded-lg sm:w-auto sm:px-4 sm:py-2 active:bg-blue-800 hover:from-blue-700 hover:to-blue-800 focus:outline-none shadow-lg hover:shadow-xl;
+}
+
+.swal2-cancel {
+    @apply min-w-[100px] px-5 py-3 text-sm font-medium leading-5 text-gray-300 transition-all duration-200 bg-gradient-to-b from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] border border-blue-700/40 rounded-lg sm:px-4 sm:py-2 sm:w-auto active:bg-blue-900/30 hover:border-blue-500/50 focus:border-blue-500 active:text-gray-200 focus:outline-none shadow-lg hover:shadow-xl;
+}
+
+.swal-button-danger {
+    @apply min-w-[100px] focus:ring-2 focus:ring-red-500/30 w-full px-5 py-3 text-sm font-medium leading-5 text-white transition-all duration-200 bg-gradient-to-r from-red-600 to-red-700 border border-red-500/30 rounded-lg sm:w-auto sm:px-4 sm:py-2 active:bg-red-800 hover:from-red-700 hover:to-red-800 focus:outline-none shadow-lg hover:shadow-xl;
+}
+
+.swal2-actions {
+    @apply flex items-stretch justify-end gap-4 w-full space-x-0;
+}
+
+/* تحسين Scrollbars */
+:root * {
+    --scroll-size: 8px;
+    --scroll-radius: 8px;
+    --scroll-track: rgb(0 0 0 / 0%);
+    --scroll-thumb-color: rgba(59, 130, 246, 0.5);
+    scrollbar-color: var(--scroll-thumb-color, grey) var(--scroll-track, transparent);
+    scrollbar-width: thin;
+}
+
+:root *::-webkit-scrollbar {
+    width: var(--scroll-size, 10px);
+    height: var(--scroll-size, 10px);
+}
+
+:root *::-webkit-scrollbar-track {
+    background-color: var(--scroll-track, transparent);
+    border-radius: var(--scroll-track-radius, var(--scroll-radius));
+}
+
+:root *::-webkit-scrollbar-thumb {
+    background-color: var(--scroll-thumb-color, grey);
+    background-image: var(--scroll-thumb, none);
+    border-radius: var(--scroll-thumb-radius, var(--scroll-radius));
+    @apply bg-gradient-to-b from-blue-600 to-blue-700;
+}
+
+:root *::-webkit-scrollbar-thumb:hover {
+    @apply bg-gradient-to-b from-blue-700 to-blue-800;
+}
+
+/* تحسين Color Picker */
+.clr-field {
+    width: 100%;
+
+    & button {
+        @apply rounded-full !w-6 !h-6 !right-2 border border-blue-800/30 shadow-lg;
+    }
+}
+
+/* تحسين الفئات المساعدة */
+.text-info {
+    @apply text-blue-300 hover:text-blue-100 hover:underline transition-colors duration-200;
+}
+
+.btn-danger,
+.text-danger {
+    @apply text-red-300;
+}
+
+.btn-success,
+.text-success {
+    @apply text-green-300;
+}
+
+.btn-warning,
+.text-warning {
+    @apply text-yellow-300;
+}
+
+.btn-primary,
+.text-primary {
+    @apply text-blue-300;
+}
+
+.btn-info {
+    @apply text-blue-300;
+}
+
+.d-inline {
+    display: inline;
+}
+
+.btn.btn-sm {
+    @apply p-1 inline-block;
+}
+
+/* تحسين الـ Badges */
+.badge {
+    @apply px-3 py-1.5 text-xs font-semibold leading-tight rounded-full text-white whitespace-nowrap shadow-lg border border-white/10 transition-all duration-200;
+
+    &.badge-success {
+        @apply bg-gradient-to-r from-green-600 to-green-700 text-green-100;
+    }
+
+    &.badge-warning {
+        @apply bg-gradient-to-r from-yellow-600 to-yellow-700 text-yellow-100;
+    }
+
+    &.badge-danger {
+        @apply bg-gradient-to-r from-red-600 to-red-700 text-red-100;
+    }
+
+    &.badge-info {
+        @apply bg-gradient-to-r from-blue-600 to-blue-700 text-blue-100;
+    }
+}
+
+.rounded-circle {
+    @apply rounded-full;
+}
+
+/* تحسين الـ Checkboxes */
+.custom-control-input[type="checkbox"] {
+    @apply text-blue-400 form-checkbox focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:ring-opacity-50 rounded bg-gradient-to-b from-[var(--deep-blue-100)] to-[var(--deep-blue-200)] border-blue-700/40;
+}
+
+/* تأثيرات إضافية للتحسين البصري */
+* {
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* تحسين التباين وإمكانية القراءة */
+input, select, textarea {
+    @apply placeholder-blue-300/50;
+}
+
+/* تحسين الهوامش والمسافات */
+table.dataTable th,
+table.dataTable td {
+    @apply py-3 px-4;
+}
+
+/* تحسين الظلال والتأثيرات البصرية */
+.tox-tinymce,
+#datatable_wrapper > div:nth-child(2),
+.popover,
+.swal2-popup,
+.badge {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+}
