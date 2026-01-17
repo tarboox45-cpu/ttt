@@ -11,12 +11,10 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ServerController as AdminServerController;
 use App\Http\Controllers\Admin\SettingsController;
-use App\Http\Controllers\Admin\ShopProductController;
 use App\Http\Controllers\Admin\TicketCategoryController;
 use App\Http\Controllers\Admin\TicketsController as AdminTicketsController;
 use App\Http\Controllers\Admin\UsefulLinkController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\HomeController;
@@ -25,7 +23,6 @@ use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\ProductController as FrontProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServerController;
-use App\Http\Controllers\StoreController;
 use App\Http\Controllers\TermsController;
 use App\Http\Controllers\TicketsController;
 use App\Http\Controllers\TranslationController;
@@ -206,18 +203,9 @@ Route::middleware(['web', 'auth', 'checkSuspended', 'verify.identity'])->group(f
     Route::patch('/servers/{server}', [ServerController::class, 'update'])->name('servers.update');  
     Route::resource('servers', ServerController::class);  
 
-    try {  
-        $serverSettings = app(App\Settings\ServerSettings::class);  
-        if ($serverSettings->creation_enabled) {  
-            Route::post('servers/{server}/upgrade', [ServerController::class, 'upgrade'])->name('servers.upgrade');  
-        }  
-    } catch (Exception $e) {  
-        Log::error("ServerSettings not found, skipping server upgrade route");  
-    }  
-
     Route::post('profile/selfdestruct', [ProfileController::class, 'selfDestroyUser'])->name('profile.selfDestroyUser');  
     Route::resource('profile', ProfileController::class);  
-    Route::resource('store', StoreController::class);  
+    // Store routes removed (legacy store disabled)
     Route::get('preferences', [PreferencesController::class, 'index'])->name('preferences.index');  
     Route::post('preferences', [PreferencesController::class, 'update'])->name('preferences.update');  
 
@@ -226,16 +214,19 @@ Route::middleware(['web', 'auth', 'checkSuspended', 'verify.identity'])->group(f
     Route::get('/products/locations/egg/{egg?}', [FrontProductController::class, 'getLocationsBasedOnEgg'])->name('products.locations.egg');  
     Route::get('/products/products/{egg?}/{location?}', [FrontProductController::class, 'getProductsBasedOnLocation'])->name('products.products.location');  
 
-    // Payments  
-    Route::get('checkout/{shopProduct}', [PaymentController::class, 'checkOut'])->name('checkout');  
-    Route::post('payment/pay', [PaymentController::class, 'pay'])->name('payment.pay');  
-    Route::get('payment/FreePay/{shopProduct}', [PaymentController::class, 'FreePay'])->name('payment.FreePay');  
-    Route::get('payment/Cancel', [PaymentController::class, 'Cancel'])->name('payment.Cancel');  
+    // Billing checkout
+    Route::get('checkout/{payment}', [\App\Http\Controllers\Billing\CheckoutController::class, 'show'])->name('checkout.show');
+    Route::post('checkout/{payment}/pay', [\App\Http\Controllers\Billing\CheckoutController::class, 'pay'])->name('checkout.pay');
+    Route::post('servers/purchase', [ServerController::class, 'purchase'])->name('servers.purchase');
+    Route::post('servers/{server}/renew', [ServerController::class, 'renew'])->name('servers.renew');
+    Route::post('servers/{server}/upgrade', [ServerController::class, 'upgrade'])->name('servers.upgrade');
+    Route::post('servers/{server}/resources', [ServerController::class, 'updateResources'])->name('servers.resources');
+    Route::get('wallet', [\App\Http\Controllers\Billing\WalletController::class, 'index'])->name('wallet.index');
 
     Route::get('users/logbackin', [UserController::class, 'logBackIn'])->name('users.logbackin');  
 
     // Voucher redeem  
-    Route::post('/voucher/redeem', [VoucherController::class, 'redeem'])->middleware('throttle:5,1')->name('voucher.redeem');  
+    // Voucher redemption removed (legacy system disabled)
 
     // Ticket user  
     Route::get('ticket', [TicketsController::class, 'index'])->name('ticket.index');  
@@ -286,12 +277,7 @@ Route::middleware(['web', 'auth', 'checkSuspended', 'verify.identity'])->group(f
         Route::patch('products/disable/{product}', [ProductController::class, 'disable'])->name('products.disable');  
         Route::resource('products', ProductController::class);  
 
-        // Store  
-        Route::get('store/datatable', [ShopProductController::class, 'datatable'])->name('store.datatable');  
-        Route::patch('store/disable/{shopProduct}', [ShopProductController::class, 'disable'])->name('store.disable');  
-        Route::resource('store', ShopProductController::class)->parameters([  
-            'store' => 'shopProduct',  
-        ]);  
+        // Store removed (legacy system disabled)
 
         // Payments  
         Route::get('payments/datatable', [PaymentController::class, 'datatable'])->name('payments.datatable');  
@@ -310,11 +296,7 @@ Route::middleware(['web', 'auth', 'checkSuspended', 'verify.identity'])->group(f
         Route::get('usefullinks/datatable', [UsefulLinkController::class, 'datatable'])->name('usefullinks.datatable');  
         Route::resource('usefullinks', UsefulLinkController::class);  
 
-        // Vouchers  
-        Route::get('vouchers/datatable', [VoucherController::class, 'datatable'])->name('vouchers.datatable');  
-        Route::get('vouchers/{voucher}/usersdatatable', [VoucherController::class, 'usersdatatable'])->name('vouchers.usersdatatable');  
-        Route::get('vouchers/{voucher}/users', [VoucherController::class, 'users'])->name('vouchers.users');  
-        Route::resource('vouchers', VoucherController::class);  
+        // Vouchers removed (legacy system disabled)
 
         // Partners  
         Route::get('partners/datatable', [PartnerController::class, 'datatable'])->name('partners.datatable');  
@@ -353,6 +335,10 @@ Route::middleware(['web', 'auth', 'checkSuspended', 'verify.identity'])->group(f
 
     Route::get('/home', [HomeController::class, 'index'])->name('home');  
 });
+
+// Kashier webhook (no auth)
+Route::post('/payment/kashier/webhook', \App\Http\Controllers\Billing\KashierWebhookController::class)
+    ->name('payment.kashier.webhook');
 
 // Route لاختبار التحقق (يمكن حذفه في الإنتاج)
 Route::middleware(['web', 'auth'])->get('/test-verification-reset', function (Request $request) {

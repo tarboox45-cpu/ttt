@@ -5,7 +5,6 @@ namespace App\Extensions\PaymentGateways\PayPal;
 use App\Classes\PaymentExtension;
 use App\Enums\PaymentStatus;
 use App\Events\PaymentEvent;
-use App\Events\UserUpdateCreditsEvent;
 use App\Models\Payment;
 use App\Models\ShopProduct;
 use App\Models\User;
@@ -43,7 +42,6 @@ class PayPalExtension extends PaymentExtension
         ShopProduct $shopProduct,
         int $totalPrice
     ): string {
-        // Convert credits → USD (2 decimal places)
         $amountUsd = number_format($totalPrice / 1000, 2, '.', '');
 
         Log::info('PayPal Order Create', [
@@ -127,7 +125,6 @@ class PayPalExtension extends PaymentExtension
                 'payment_id' => $response->result->id,
             ]);
 
-            event(new UserUpdateCreditsEvent($user));
             event(new PaymentEvent($user, $payment, $shopProduct));
 
             Redirect::route('home')

@@ -26,9 +26,9 @@
                 {{ __('This ID refers to the user account created on pterodactyls panel. Only edit this if you know what youre doing') }}
               @endslot
             </x-label>
-            <x-label title="{{ $credits_display_name }}">
-              <x-input value="{{ Currency::formatForForm($user->credits) }}" min="0" max="99999999" step="any"
-                id="credits" name="credits" type="number" />
+            <x-label title="{{ $wallet_label }}">
+              <x-input value="{{ Currency::formatForForm($user->wallet_balance) }}" min="0" max="99999999" step="any"
+                id="wallet_balance" name="wallet_balance" type="number" />
             </x-label>
             <x-label title="Server Limit">
               <x-input value="{{ $user->server_limit }}" id="server_limit" name="server_limit" min="0"

@@ -81,7 +81,6 @@ class SocialiteController extends Controller
                 $user->refresh();
 
                 if ($user_settings) {
-                    $user->increment('credits', $user_settings->credits_reward_after_verify_discord);
                     $user->increment('server_limit', $user_settings->server_limit_increment_after_verify_discord);
                 }
                 $user->update(['discord_verified_at' => now()]);
@@ -140,7 +139,7 @@ class SocialiteController extends Controller
                 'name' => $socialUser->getName() ?? explode('@', $email)[0],
                 'email' => $email,
                 'password' => bcrypt(Str::random(16)),
-                'credits' => 0,
+                'wallet_balance' => 0,
                 'server_limit' => 1,
                 'pterodactyl_id' => 0,
                 'discord_verified_at' => null,
@@ -221,4 +220,3 @@ try {
         return redirect()->intended('/home');
     }
 }
-

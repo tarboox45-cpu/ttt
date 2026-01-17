@@ -4,15 +4,12 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Notifications\ReferralNotification;
 use App\Providers\RouteServiceProvider;
 use App\Traits\Referral;
 use Carbon\Carbon;
 use App\Settings\PterodactylSettings;
 use App\Classes\PterodactylClient;
-use App\Helpers\CurrencyHelper;
 use App\Settings\GeneralSettings;
-use App\Settings\ReferralSettings;
 use App\Settings\UserSettings;
 use App\Settings\WebsiteSettings;
 use Coderflex\LaravelTurnstile\Rules\TurnstileCheck;
@@ -30,14 +27,9 @@ use Spatie\Permission\Models\Role;
 class RegisterController extends Controller
 {
     private $pterodactyl;
-    private $currency_helper;
-    private $credits_display_name;
     private $website_show_tos;
     private $register_ip_check;
-    private $initial_credits;
     private $initial_server_limit;
-    private $referral_mode;
-    private $referral_reward;
     private $recaptcha_version;
 
     /*
@@ -65,19 +57,14 @@ class RegisterController extends Controller
      *
      * @return void
      */
-    public function __construct(PterodactylSettings $ptero_settings, GeneralSettings $general_settings, WebsiteSettings $website_settings, UserSettings $user_settings, ReferralSettings $referral_settings, CurrencyHelper $currencyHelper)
+    public function __construct(PterodactylSettings $ptero_settings, GeneralSettings $general_settings, WebsiteSettings $website_settings, UserSettings $user_settings)
     {
         $this->middleware('guest');
         $this->pterodactyl = new PterodactylClient($ptero_settings);
-        $this->currency_helper = $currencyHelper;
-        $this->credits_display_name = $general_settings->credits_display_name;
         $this->recaptcha_version = $general_settings->recaptcha_version;
         $this->website_show_tos = $website_settings->show_tos;
         $this->register_ip_check = $user_settings->register_ip_check;
-        $this->initial_credits = $user_settings->initial_credits;
         $this->initial_server_limit = $user_settings->initial_server_limit;
-        $this->referral_mode = $referral_settings->mode;
-        $this->referral_reward = $referral_settings->reward;
     }
 
     /**
@@ -139,7 +126,6 @@ class RegisterController extends Controller
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
-            'credits' => $this->initial_credits,
             'server_limit' => $this->initial_server_limit,
             'password' => Hash::make($data['password']),
             'referral_code' => $this->createReferralCode(),
@@ -183,21 +169,11 @@ class RegisterController extends Controller
         // delete activity log for user creation where description = 'created' or 'deleted' and subject_id = user_id
         DB::table('activity_log')->where('description', 'created')->orWhere('description', 'deleted')->where('subject_id', $user->id)->delete();
 
-        //INCREMENT REFERRAL-USER CREDITS
+        // Log referral relationships without credit rewards.
         if (!empty($data['referral_code'])) {
             $ref_code = $data['referral_code'];
             $new_user = $user->id;
             if ($ref_user = User::query()->where('referral_code', '=', $ref_code)->first()) {
-                if ($this->referral_mode === 'sign-up' || $this->referral_mode === 'both') {
-                    $ref_user->increment('credits', $this->referral_reward);
-                    $ref_user->notify(new ReferralNotification($ref_user->id, $new_user));
-
-                    //LOGS REFERRALS IN THE ACTIVITY LOG
-                    activity()
-                        ->performedOn($user)
-                        ->causedBy($ref_user)
-                        ->log('gained ' . $this->currency_helper->formatForDisplay($this->referral_reward) . ' ' . $this->credits_display_name . ' for sign-up-referral of ' . $user->name . ' (ID:' . $user->id . ')');
-                }
                 //INSERT INTO USER_REFERRALS TABLE
                 DB::table('user_referrals')->insert([
                     'referral_id' => $ref_user->id,
@@ -269,10 +245,7 @@ class RegisterController extends Controller
         return view('auth.register', [
             'recaptchaVersion' => $this->recaptcha_version,
             'websiteShowTos' => $this->website_show_tos,
-            'initialCredits' => $this->initial_credits,
             'initialServerLimit' => $this->initial_server_limit,
-            'referralMode' => $this->referral_mode,
-            'referralReward' => $this->referral_reward,
         ]);
     }
 

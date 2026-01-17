@@ -228,7 +228,7 @@
       </li>
     @endcanany
 
-    @canany(['admin.users.read', 'admin.users.write', 'admin.users.suspend', 'admin.users.write.credits',
+    @canany(['admin.users.read', 'admin.users.write', 'admin.users.suspend',
       'admin.users.write.username', 'admin.users.write.password', 'admin.users.write.role', 'admin.users.write.referal',
       'admin.users.write.pterodactyl', 'admin.servers.read', 'admin.servers.write', 'admin.servers.suspend',
       'admin.servers.write.owner', 'admin.servers.write.identifier', 'admin.servers.delete', 'admin.products.read',
@@ -259,7 +259,7 @@
           x-transition:leave-start="opacity-100 max-h-[59rem]" x-transition:leave-end="opacity-0 max-h-0"
           class="mt-2 space-y-2 overflow-hidden rounded-md bg-gray-50 p-2 text-sm font-medium text-gray-600 shadow-inner dark:bg-gray-900 dark:text-gray-400"
           aria-label="submenu">
-          @canany(['admin.users.read', 'admin.users.write', 'admin.users.suspend', 'admin.users.write.credits',
+          @canany(['admin.users.read', 'admin.users.write', 'admin.users.suspend',
             'admin.users.write.username', 'admin.users.write.password', 'admin.users.write.role',
             'admin.users.write.referal', 'admin.users.write.pterodactyl'])
             <li

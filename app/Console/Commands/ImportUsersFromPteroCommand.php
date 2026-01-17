@@ -18,7 +18,7 @@ class ImportUsersFromPteroCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'import:users {--initial_credits=} {--initial_server_limit=} {--confirm=}';
+    protected $signature = 'import:users {--initial_wallet_balance=} {--initial_server_limit=} {--confirm=}';
 
     /**
      * The console command description.
@@ -66,7 +66,7 @@ class ImportUsersFromPteroCommand extends Command
         }
 
         //ask questions :)
-        $initial_credits = $this->option('initial_credits') ?? $this->ask('Please specify the amount of starting credits users should get. ');
+        $initial_wallet = $this->option('initial_wallet_balance') ?? $this->ask('Please specify the starting wallet balance users should get.');
         $initial_server_limit = $this->option('initial_server_limit') ?? $this->ask('Please specify the initial server limit users should get.');
         $confirm = strtolower($this->option('confirm') ?? $this->ask('[y/n] Are you sure you want to remove all existing users from the database continue importing?'));
 
@@ -79,7 +79,7 @@ class ImportUsersFromPteroCommand extends Command
 
         //import users
         $this->deleteCurrentUserBase();
-        $this->importUsingJsonFile($json, $initial_credits, $initial_server_limit);
+        $this->importUsingJsonFile($json, $initial_wallet, $initial_server_limit);
 
         return true;
     }
@@ -102,13 +102,13 @@ class ImportUsersFromPteroCommand extends Command
 
     /**
      * @param $json
-     * @param $initial_credits
+     * @param $initial_wallet
      * @param $initial_server_limit
      * @return void
      */
-    private function importUsingJsonFile($json, $initial_credits, $initial_server_limit)
+    private function importUsingJsonFile($json, $initial_wallet, $initial_server_limit)
     {
-        $this->withProgressBar($json[2]->data, function ($user) use ($initial_server_limit, $initial_credits) {
+        $this->withProgressBar($json[2]->data, function ($user) use ($initial_server_limit, $initial_wallet) {
             $role = $user->root_admin == '0' ? 'member' : 'admin';
 
             User::create([
@@ -117,7 +117,7 @@ class ImportUsersFromPteroCommand extends Command
                 'email' => $user->email,
                 'password' => $user->password,
                 'role' => $role,
-                'credits' => $initial_credits,
+                'wallet_balance' => $initial_wallet,
                 'server_limit' => $initial_server_limit,
                 'created_at' => $user->created_at,
                 'updated_at' => $user->updated_at,

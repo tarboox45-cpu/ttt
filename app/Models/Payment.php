@@ -22,6 +22,7 @@ class Payment extends Model
         'id',
         'user_id',
         'payment_id',
+        'gateway_transaction_id',
         'payment_method',
         'status',
         'type',
@@ -32,13 +33,15 @@ class Payment extends Model
         'tax_percent',
         'currency_code',
         'shop_item_product_id',
+        'meta',
     ];
 
     /**
      * @var string[]
      */
     protected $casts = [
-        'status' => PaymentStatus::class
+        'status' => PaymentStatus::class,
+        'meta' => 'array',
     ];
 
     public static function boot()

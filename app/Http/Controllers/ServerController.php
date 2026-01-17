@@ -9,6 +9,9 @@ use App\Models\Pterodactyl\Node;
 use App\Models\Product;
 use App\Models\Server;
 use App\Models\User;
+use App\Models\Payment;
+use App\Enums\PaymentStatus;
+use App\Jobs\HandlePaidInvoiceJob;
 use App\Notifications\ServerCreationError;
 use App\Settings\DiscordSettings;
 use Carbon\Carbon;
@@ -18,30 +21,25 @@ use App\Settings\PterodactylSettings;
 use App\Classes\PterodactylClient;
 use App\Enums\BillingPriority;
 use App\Settings\GeneralSettings;
+use App\Services\Billing\BillingPeriod;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Request as FacadesRequest;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 
 class ServerController extends Controller
 {
     private const CREATE_PERMISSION = 'user.server.create';
     private const UPGRADE_PERMISSION = 'user.server.upgrade';
-    private const BILLING_PERIODS = [
-        'hourly' => 3600,
-        'daily' => 86400,
-        'weekly' => 604800,
-        'monthly' => 2592000,
-        'quarterly' => 7776000,
-        'half-annually' => 15552000,
-        'annually' => 31104000
-    ];
+    private const BILLING_PERIODS = BillingPeriod::PERIODS;
 
     private PterodactylClient $pterodactyl;
     private PterodactylSettings $pteroSettings;
@@ -71,7 +69,6 @@ class ServerController extends Controller
 
         return view('servers.index')->with([
             'servers' => $servers,
-            'credits_display_name' => $this->generalSettings->credits_display_name,
             'pterodactyl_url' => $this->pteroSettings->panel_url,
             'phpmyadmin_url' => $this->generalSettings->phpmyadmin_url
         ]);
@@ -102,38 +99,15 @@ class ServerController extends Controller
             })->get(),
             'user' => Auth::user(),
             'server_creation_enabled' => $this->serverSettings->creation_enabled,
-            'min_credits_to_make_server' => $this->userSettings->min_credits_to_make_server,
-            'credits_display_name' => $this->generalSettings->credits_display_name,
             'location_description_enabled' => $this->serverSettings->location_description_enabled,
-            'store_enabled' => $this->generalSettings->store_enabled
+            'store_enabled' => $this->generalSettings->store_enabled,
+            'periods' => self::BILLING_PERIODS,
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $validationResult = $this->validateServerCreation($request);
-        if ($validationResult) return $validationResult;
-
-        $request->validate([
-            'name' => 'required|max:191',
-            'location' => 'required|exists:locations,id',
-            'egg' => 'required|exists:eggs,id',
-            'product' => 'required|exists:products,id',
-            'egg_variables' => 'nullable|string',
-            'billing_priority' => ['nullable', new Enum(BillingPriority::class)],
-        ]);
-
-        $server = $this->createServer($request);
-
-        if (!$server) {
-            return redirect()->route('servers.index')
-                ->with('error', __('Server creation failed'));
-        }
-
-        $this->handlePostCreation($request->user(), $server);
-
-        return redirect()->route('servers.index')
-            ->with('success', __('Server created'));
+        return $this->purchase($request);
     }
 
     private function validateServerCreation(Request $request): ?RedirectResponse
@@ -166,7 +140,9 @@ class ServerController extends Controller
     private function validateProductRequirements(Product $product, Request $request): string|bool
     {
         $location = $request->input('location');
-        $availableNode = $this->findAvailableNode($location, $product);
+        $requestedMemory = $request->input('memory');
+        $requestedDisk = $request->input('disk');
+        $availableNode = $this->findAvailableNode($location, $product, $requestedMemory, $requestedDisk);
 
         if (!$availableNode) {
             return __("The chosen location doesn't have the required memory or disk left to allocate this product.");
@@ -176,12 +152,6 @@ class ServerController extends Controller
         $productCount = $user->servers()->where("product_id", $product->id)->count();
         if ($productCount >= $product->serverlimit && $product->serverlimit != 0) {
             return __('You can not create any more Servers with this product!');
-        }
-
-        $minCredits = $product->minimum_credits ?: $this->userSettings->min_credits_to_make_server;
-
-        if ($user->credits < $minCredits) {
-            return 'You do not have the required amount of ' . $this->generalSettings->credits_display_name . ' to use this product!';
         }
 
         return true;
@@ -299,27 +269,6 @@ class ServerController extends Controller
         return $server;
     }
 
-    private function handlePostCreation(User $user, Server $server): void
-    {
-        logger('Product Price: ' . $server->product->price);
-
-        $user->decrement('credits', $server->product->price);
-
-        try {
-            if ($this->discordSettings->role_for_active_clients &&
-                $user->discordUser &&
-                $user->servers->count() >= 1
-            ) {
-                $user->discordUser->addOrRemoveRole(
-                    'add',
-                    $this->discordSettings->role_id_for_active_clients
-                );
-            }
-        } catch (Exception $e) {
-            Log::debug('Discord role update failed: ' . $e->getMessage());
-        }
-    }
-
     public function destroy(Server $server): RedirectResponse
     {
         if ($server->user_id !== Auth::id()) {
@@ -351,17 +300,26 @@ class ServerController extends Controller
 
     private function handleServerDeletion(Server $server): void
     {
-        if ($this->discordSettings->role_for_active_clients) {
-            $user = User::findOrFail($server->user_id);
-            if ($user->discordUser && $user->servers->count() <= 1) {
-                $user->discordUser->addOrRemoveRole(
-                    'remove',
-                    $this->discordSettings->role_id_for_active_clients
-                );
+        DB::transaction(function () use ($server) {
+            $server = Server::lockForUpdate()->find($server->id);
+            if (!$server) {
+                return;
             }
-        }
 
-        $server->delete();
+            if ($server->paid_until) {
+                $periodSeconds = BillingPeriod::secondsFor((string) $server->period_key);
+                $remainingSeconds = max(0, $server->paid_until->timestamp - now()->timestamp);
+                $ratio = $periodSeconds > 0 ? ($remainingSeconds / $periodSeconds) : 0;
+                $refundAmount = (int) round($server->period_price * $ratio);
+
+                if ($refundAmount > 0) {
+                    $user = User::lockForUpdate()->find($server->user_id);
+                    $user->increment('wallet_balance', $refundAmount);
+                }
+            }
+
+            $server->delete();
+        });
     }
 
     public function cancel(Server $server): RedirectResponse
@@ -393,8 +351,8 @@ class ServerController extends Controller
             'serverAttributes' => $serverAttributes,
             'products' => $upgradeOptions,
             'server_enable_upgrade' => $this->serverSettings->enable_upgrade,
-            'credits_display_name' => $this->generalSettings->credits_display_name,
             'location_description_enabled' => $this->serverSettings->location_description_enabled,
+            'periods' => self::BILLING_PERIODS,
         ]);
     }
 
@@ -448,7 +406,6 @@ class ServerController extends Controller
                 ->with('error', __('No product selected for upgrade'));
         }
 
-        $user = Auth::user();
         $oldProduct = Product::find($server->product->id);
         $newProduct = Product::find($request->product_upgrade);
 
@@ -459,13 +416,18 @@ class ServerController extends Controller
 
         if (!$this->validateUpgrade($server, $oldProduct, $newProduct)) {
             return redirect()->route('servers.show', ['server' => $server->id])
-                ->with('error', __('Insufficient resources or credits for upgrade'));
+                ->with('error', __('Insufficient resources for upgrade'));
         }
 
         try {
-            $this->processUpgrade($server, $oldProduct, $newProduct, $user);
-            return redirect()->route('servers.show', ['server' => $server->id])
-                ->with('success', __('Server Successfully Upgraded'));
+            if (!$this->validateResourceWithinLimit($request->input('cpu'), $newProduct->cpu) ||
+                !$this->validateResourceWithinLimit($request->input('memory'), $newProduct->memory) ||
+                !$this->validateResourceWithinLimit($request->input('disk'), $newProduct->disk)) {
+                return redirect()->route('servers.show', ['server' => $server->id])
+                    ->with('error', __('Requested resources exceed the plan limits.'));
+            }
+
+            return $this->processUpgrade($server, $oldProduct, $newProduct, $request);
         } catch (Exception $e) {
             Log::error('Server upgrade failed', [
                 'server_id' => $server->id,
@@ -498,7 +460,6 @@ class ServerController extends Controller
 
     private function validateUpgrade(Server $server, Product $oldProduct, Product $newProduct): bool
     {
-        $user = Auth::user();
         if (!$server->product) {
             return false;
         }
@@ -518,22 +479,311 @@ class ServerController extends Controller
             return false;
         }
 
-        // Check if user has enough credits after refund
-        $refundAmount = $this->calculateRefund($server, $oldProduct);
-        if ($user->credits < ($newProduct->price - $refundAmount)) {
-            return false;
-        }
-
         return true;
     }
 
-    private function processUpgrade(Server $server, Product $oldProduct, Product $newProduct, User $user): void
+    private function processUpgrade(Server $server, Product $oldProduct, Product $newProduct, Request $request): RedirectResponse
+    {
+        $periodKey = $request->input('period_key', $server->period_key ?? 'month');
+        $periodSeconds = BillingPeriod::secondsFor($periodKey);
+        $remaining = $server->paid_until ? max(0, $server->paid_until->timestamp - now()->timestamp) : 0;
+        $oldPeriodSeconds = BillingPeriod::secondsFor((string) $server->period_key);
+        $oldRemainingValue = $oldPeriodSeconds > 0
+            ? (int) round($server->period_price * ($remaining / $oldPeriodSeconds))
+            : 0;
+        $newRemainingCost = (int) round($newProduct->price * ($remaining / BillingPeriod::MONTH_SECONDS));
+        $upgradeDue = max(0, $newRemainingCost - $oldRemainingValue);
+
+        if ($upgradeDue === 0) {
+            $this->applyUpgrade($server, $newProduct, $request);
+            return redirect()->route('servers.show', ['server' => $server->id])
+                ->with('success', __('Server Successfully Upgraded'));
+        }
+
+        $payment = Payment::create([
+            'user_id' => $server->user_id,
+            'payment_id' => null,
+            'payment_method' => null,
+            'type' => 'server-upgrade',
+            'status' => PaymentStatus::OPEN,
+            'amount' => $upgradeDue,
+            'price' => $upgradeDue,
+            'tax_value' => 0,
+            'tax_percent' => 0,
+            'total_price' => $upgradeDue,
+            'currency_code' => 'EGP',
+            'shop_item_product_id' => null,
+            'meta' => [
+                'action' => 'upgrade',
+                'user_id' => $server->user_id,
+                'server_id' => $server->id,
+                'product_id' => $newProduct->id,
+                'period_key' => $periodKey,
+                'period_seconds' => $periodSeconds,
+                'amount' => $upgradeDue,
+                'currency' => 'EGP',
+                'requested_resources' => [
+                    'cpu' => $request->input('cpu'),
+                    'memory' => $request->input('memory'),
+                    'disk' => $request->input('disk'),
+                ],
+                'allocation' => $this->pterodactyl->getServerAttributes($server->pterodactyl_id)['allocation'],
+            ],
+        ]);
+
+        $user = $request->user();
+        if ($user->wallet_balance >= $upgradeDue) {
+            $user->decrement('wallet_balance', $upgradeDue);
+            $payment->update([
+                'status' => PaymentStatus::PAID,
+                'payment_method' => 'wallet',
+                'gateway_transaction_id' => 'wallet-' . $payment->id,
+            ]);
+            HandlePaidInvoiceJob::dispatch($payment->id);
+
+            return redirect()->route('servers.show', ['server' => $server->id])
+                ->with('success', __('Upgrade paid from wallet. Applying changes now.'));
+        }
+
+        return redirect()->route('checkout.show', ['payment' => $payment->id]);
+    }
+
+    private function calculateRefund(Server $server, Product $oldProduct): float
+    {
+        $billingPeriod = $oldProduct->billing_period;
+        $billingPeriodSeconds = self::BILLING_PERIODS[$billingPeriod] ?? BillingPeriod::MONTH_SECONDS;
+        $timeUsed = now()->diffInSeconds($server->last_billed, true);
+
+        return $oldProduct->price - ($oldProduct->price * ($timeUsed / $billingPeriodSeconds));
+    }
+
+    public function purchase(Request $request): RedirectResponse
+    {
+        $this->checkPermission(self::CREATE_PERMISSION);
+
+        $validationResult = $this->validateServerCreation($request);
+        if ($validationResult) {
+            return $validationResult;
+        }
+
+        $request->validate([
+            'name' => 'required|max:191',
+            'location' => 'required|exists:locations,id',
+            'egg' => 'required|exists:eggs,id',
+            'product' => 'required|exists:products,id',
+            'period_key' => ['required', 'string', Rule::in(array_keys(self::BILLING_PERIODS))],
+            'egg_variables' => 'nullable|string',
+            'billing_priority' => ['nullable', new Enum(BillingPriority::class)],
+            'cpu' => 'nullable|integer|min:1',
+            'memory' => 'nullable|integer|min:1',
+            'disk' => 'nullable|integer|min:1',
+        ]);
+
+        $product = Product::findOrFail($request->input('product'));
+        $periodKey = $request->input('period_key');
+        $periodSeconds = BillingPeriod::secondsFor($periodKey);
+        $amount = BillingPeriod::amountForPeriod($product->price, $periodKey);
+        $currency = 'EGP';
+
+        $requestedResources = [
+            'cpu' => $this->clampResource($request->input('cpu'), $product->cpu),
+            'memory' => $this->clampResource($request->input('memory'), $product->memory),
+            'disk' => $this->clampResource($request->input('disk'), $product->disk),
+        ];
+
+        if (!$this->validateResourceWithinLimit($request->input('cpu'), $product->cpu) ||
+            !$this->validateResourceWithinLimit($request->input('memory'), $product->memory) ||
+            !$this->validateResourceWithinLimit($request->input('disk'), $product->disk)) {
+            return back()->with('error', __('Requested resources exceed the plan limits.'));
+        }
+
+        $user = $request->user();
+
+        $payment = Payment::create([
+            'user_id' => $user->id,
+            'payment_id' => null,
+            'payment_method' => null,
+            'type' => 'server-purchase',
+            'status' => PaymentStatus::OPEN,
+            'amount' => $amount,
+            'price' => $amount,
+            'tax_value' => 0,
+            'tax_percent' => 0,
+            'total_price' => $amount,
+            'currency_code' => $currency,
+            'shop_item_product_id' => null,
+            'meta' => [
+                'action' => 'purchase',
+                'user_id' => $user->id,
+                'product_id' => $product->id,
+                'period_key' => $periodKey,
+                'period_seconds' => $periodSeconds,
+                'amount' => $amount,
+                'currency' => $currency,
+                'requested_resources' => $requestedResources,
+                'location_id' => $request->input('location'),
+                'egg_id' => $request->input('egg'),
+                'name' => $request->input('name'),
+                'billing_priority' => $request->input('billing_priority', $product->default_billing_priority),
+                'egg_variables' => $request->input('egg_variables'),
+            ],
+        ]);
+
+        if ($user->wallet_balance >= $amount) {
+            $user->decrement('wallet_balance', $amount);
+            $payment->update([
+                'status' => PaymentStatus::PAID,
+                'payment_method' => 'wallet',
+                'gateway_transaction_id' => 'wallet-' . $payment->id,
+            ]);
+            HandlePaidInvoiceJob::dispatch($payment->id);
+
+            return redirect()->route('servers.index')->with('success', __('Payment completed from wallet. Provisioning your server now.'));
+        }
+
+        return redirect()->route('checkout.show', ['payment' => $payment->id]);
+    }
+
+    public function renew(Server $server, Request $request): RedirectResponse
+    {
+        if ($server->user_id !== Auth::id()) {
+            return back()->with('error', __('This is not your Server!'));
+        }
+
+        $request->validate([
+            'period_key' => ['required', 'string', Rule::in(array_keys(self::BILLING_PERIODS))],
+        ]);
+
+        $periodKey = $request->input('period_key');
+        $periodSeconds = BillingPeriod::secondsFor($periodKey);
+        $amount = BillingPeriod::amountForPeriod($server->product->price, $periodKey);
+        $currency = 'EGP';
+
+        $payment = Payment::create([
+            'user_id' => $server->user_id,
+            'payment_method' => null,
+            'type' => 'server-renew',
+            'status' => PaymentStatus::OPEN,
+            'amount' => $amount,
+            'price' => $amount,
+            'tax_value' => 0,
+            'tax_percent' => 0,
+            'total_price' => $amount,
+            'currency_code' => $currency,
+            'shop_item_product_id' => null,
+            'meta' => [
+                'action' => 'renew',
+                'user_id' => $server->user_id,
+                'server_id' => $server->id,
+                'period_key' => $periodKey,
+                'period_seconds' => $periodSeconds,
+                'amount' => $amount,
+                'currency' => $currency,
+            ],
+        ]);
+
+        $user = $request->user();
+        if ($user->wallet_balance >= $amount) {
+            $user->decrement('wallet_balance', $amount);
+            $payment->update([
+                'status' => PaymentStatus::PAID,
+                'payment_method' => 'wallet',
+                'gateway_transaction_id' => 'wallet-' . $payment->id,
+            ]);
+            HandlePaidInvoiceJob::dispatch($payment->id);
+
+            return redirect()->route('servers.show', ['server' => $server->id])
+                ->with('success', __('Server renewed from wallet balance.'));
+        }
+
+        return redirect()->route('checkout.show', ['payment' => $payment->id]);
+    }
+
+    public function updateResources(Server $server, Request $request): RedirectResponse
+    {
+        if ($server->user_id !== Auth::id()) {
+            return back()->with('error', __('This is not your Server!'));
+        }
+
+        $product = $server->product;
+        $request->validate([
+            'cpu' => 'required|integer|min:1',
+            'memory' => 'required|integer|min:1',
+            'disk' => 'required|integer|min:1',
+        ]);
+
+        $cpu = $this->clampResource($request->input('cpu'), $product->cpu);
+        $memory = $this->clampResource($request->input('memory'), $product->memory);
+        $disk = $this->clampResource($request->input('disk'), $product->disk);
+
+        $server->allocation = $this->pterodactyl->getServerAttributes($server->pterodactyl_id)['allocation'];
+        $response = $this->pterodactyl->updateServerBuild($server, $product, [
+            'cpu' => $cpu,
+            'memory' => $memory,
+            'disk' => $disk,
+        ]);
+
+        if ($response->failed()) {
+            Log::error('Failed to update server resources', [
+                'server_id' => $server->id,
+                'status' => $response->status(),
+                'error' => $response->json(),
+            ]);
+
+            return back()->with('error', __('Failed to update server resources.'));
+        }
+
+        $server->update([
+            'custom_cpu' => $cpu,
+            'custom_memory' => $memory,
+            'custom_disk' => $disk,
+        ]);
+
+        return back()->with('success', __('Server resources updated.'));
+    }
+
+    private function clampResource(?int $value, int $limit): ?int
+    {
+        if ($limit === 0) {
+            return $value;
+        }
+
+        if ($value === null) {
+            return $limit;
+        }
+
+        return min($value, $limit);
+    }
+
+    private function validateResourceWithinLimit(?int $value, int $limit): bool
+    {
+        if ($value === null) {
+            return true;
+        }
+
+        if ($limit === 0) {
+            return true;
+        }
+
+        return $value <= $limit;
+    }
+
+    private function applyUpgrade(Server $server, Product $newProduct, Request $request): void
     {
         $server->allocation = $this->pterodactyl->getServerAttributes($server->pterodactyl_id)['allocation'];
 
-        $response = $this->pterodactyl->updateServer($server, $newProduct);
+        $cpu = $this->clampResource($request->input('cpu'), $newProduct->cpu);
+        $memory = $this->clampResource($request->input('memory'), $newProduct->memory);
+        $disk = $this->clampResource($request->input('disk'), $newProduct->disk);
+
+        $response = $this->pterodactyl->updateServerBuild($server, $newProduct, [
+            'cpu' => $cpu,
+            'memory' => $memory,
+            'disk' => $disk,
+        ]);
+
         if ($response->failed()) {
-            throw new Exception("Failed to update server on Pterodactyl");
+            throw new Exception('Failed to update server on Pterodactyl');
         }
 
         $restartResponse = $this->pterodactyl->powerAction($server, 'restart');
@@ -541,42 +791,30 @@ class ServerController extends Controller
             throw new Exception('Could not restart the server: ' . $restartResponse->json()['errors'][0]['detail']);
         }
 
-        // Calculate refund
-        $refund = $this->calculateRefund($server, $oldProduct);
-        if ($refund > 0) {
-            $user->increment('credits', $refund);
-        }
-
-        // Update server
         unset($server->allocation);
         $server->update([
             'product_id' => $newProduct->id,
             'updated_at' => now(),
             'last_billed' => now(),
             'canceled' => null,
+            'custom_cpu' => $cpu,
+            'custom_memory' => $memory,
+            'custom_disk' => $disk,
         ]);
-
-        // Charge for new product
-        $user->decrement('credits', $newProduct->price);
     }
 
-    private function calculateRefund(Server $server, Product $oldProduct): float
-    {
-        $billingPeriod = $oldProduct->billing_period;
-        $billingPeriodSeconds = self::BILLING_PERIODS[$billingPeriod];
-        $timeUsed = now()->diffInSeconds($server->last_billed, true);
-
-        return $oldProduct->price - ($oldProduct->price * ($timeUsed / $billingPeriodSeconds));
-    }
-
-    private function findAvailableNode(string $locationId, Product $product): ?Node
+    private function findAvailableNode(string $locationId, Product $product, ?int $memoryOverride = null, ?int $diskOverride = null): ?Node
     {
         $nodes = Node::where('location_id', $locationId)
             ->whereHas('products', fn($q) => $q->where('product_id', $product->id))
             ->get();
 
-        $availableNodes = $nodes->reject(function ($node) use ($product) {
-            return !$this->pterodactyl->checkNodeResources($node, $product->memory, $product->disk);
+        $availableNodes = $nodes->reject(function ($node) use ($product, $memoryOverride, $diskOverride) {
+            return !$this->pterodactyl->checkNodeResources(
+                $node,
+                $memoryOverride ?? $product->memory,
+                $diskOverride ?? $product->disk
+            );
         });
 
         return $availableNodes->isEmpty() ? null : $availableNodes->first();

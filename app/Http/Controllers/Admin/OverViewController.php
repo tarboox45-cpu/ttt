@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Classes\PterodactylClient;
 use App\Helpers\CurrencyHelper;
 use App\Settings\PterodactylSettings;
-use App\Settings\GeneralSettings;
 use App\Http\Controllers\Controller;
 use App\Models\Pterodactyl\Egg;
 use App\Models\Pterodactyl\Location;
@@ -31,7 +30,7 @@ class OverViewController extends Controller
         $this->pterodactyl = new PterodactylClient($ptero_settings);
     }
 
-    public function index(GeneralSettings $general_settings, CurrencyHelper $currencyHelper)
+    public function index(CurrencyHelper $currencyHelper)
     {
         $this->checkAnyPermission([self::READ_PERMISSION,self::SYNC_PERMISSION]);
 
@@ -41,7 +40,6 @@ class OverViewController extends Controller
         $counters->put('users', collect());
         $counters['users']->active = User::where("suspended", 0)->count();
         $counters['users']->total = User::query()->count();
-        $counters->put('credits', number_format(User::query()->whereHas("roles", function($q){ $q->where("id", "!=", "1"); })->sum('credits'), 2, '.', ''));
         $counters->put('payments', Payment::query()->count());
         $counters->put('eggs', Egg::query()->count());
         $counters->put('nests', Nest::query()->count());
@@ -224,7 +222,6 @@ class OverViewController extends Controller
             'deletedNodesPresent' => ($DBnodes->count() != count($pteroNodeIds)) ? true : false,
             'perPageLimit' => ($counters['servers']->total != Server::query()->count()) ? true : false,
             'tickets' => $tickets,
-            'credits_display_name' => $general_settings->credits_display_name
         ]);
     }
 

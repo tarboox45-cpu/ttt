@@ -87,20 +87,6 @@
 
                 <div class="col-12 col-sm-6 col-md-3">
                     <div class="info-box">
-                        <span class="info-box-icon bg-warning elevation-1"><i
-                                class="text-white fas fa-coins"></i></span>
-
-                        <div class="info-box-content">
-                            <span class="info-box-text">{{__('Total')}} {{ $credits_display_name }}</span>
-                            <span class="info-box-number">{{$counters['credits']}}</span>
-                        </div>
-                        <!-- /.info-box-content -->
-                    </div>
-                    <!-- /.info-box -->
-                </div>
-
-                <div class="col-12 col-sm-6 col-md-3">
-                    <div class="info-box">
                         <span class="info-box-icon bg-success elevation-1"><i class="fas fa-money-bill"></i></span>
 
                         <div class="info-box-content">
@@ -249,7 +235,7 @@
                                         <th>{{__('Node')}}</th>
                                         <th>{{__('Server count')}}</th>
                                         <th>{{__('Resource usage')}}</th>
-                                        <th>{{ $credits_display_name . ' ' . __('Usage') ." (".__('per month').")"}}</th>
+                                        <th>{{ __('Monthly Usage') }}</th>
                                     </tr>
                                     </thead>
                                     <tbody>

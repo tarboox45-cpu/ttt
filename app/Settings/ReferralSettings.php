@@ -69,7 +69,7 @@ class ReferralSettings extends Settings
                 'label' => 'Reward',
                 'type' => 'number',
                 'step' => '0.001',
-                'description' => 'Reward in credits for the referrer.',
+                'description' => 'Reward for the referrer.',
                 'mustBeConverted' => true,
             ],
             'mode' => [
@@ -85,7 +85,7 @@ class ReferralSettings extends Settings
             'percentage' => [
                 'label' => 'Percentage',
                 'type' => 'number',
-                'description' => 'If a referred user buys credits, the referral-user will get x% of the Credits the referred user bought.',
+                'description' => 'If a referred user makes a purchase, the referral-user will get x% of the reward.',
             ],
         ];
     }

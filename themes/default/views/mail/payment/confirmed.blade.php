@@ -9,7 +9,7 @@ ___
 ### {{__('Price')}}:      **{{Currency::formatToCurrency($payment->total_price, $payment->currency_code)}}**<br>
 ### {{__('Type')}}:       **{{$payment->type}}**<br>
 ### {{__('Amount')}}:     **{{$payment->amount}}**<br>
-### {{__('Balance')}}:    **{{$payment->user->credits}}**<br>
+### {{__('Balance')}}:    **{{$payment->user->wallet_balance}}**<br>
 ### {{__('User ID')}}:    **{{$payment->user_id}}**<br>
 
 <br>

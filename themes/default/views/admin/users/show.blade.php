@@ -150,11 +150,11 @@
                         <div class="col-lg-6">
                             <div class="row">
                                 <div class="col-lg-4">
-                                    <label>{{ $credits_display_name }}</label>
+                                    <label>{{ $wallet_label }}</label>
                                 </div>
                                 <div class="col-lg-8">
                                     <span style="max-width: 250px;" class="d-inline-block text-truncate">
-                                        <i class="mr-2 fas fa-coins"></i>{{ Currency::formatForDisplay($user->credits) }}
+                                        <i class="mr-2 fas fa-wallet"></i>{{ Currency::formatForDisplay($user->wallet_balance) }}
                                     </span>
                                 </div>
                             </div>

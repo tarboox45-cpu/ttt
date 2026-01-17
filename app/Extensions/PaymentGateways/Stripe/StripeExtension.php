@@ -5,7 +5,6 @@ namespace App\Extensions\PaymentGateways\Stripe;
 use App\Classes\PaymentExtension;
 use App\Enums\PaymentStatus;
 use App\Events\PaymentEvent;
-use App\Events\UserUpdateCreditsEvent;
 use App\Models\Payment;
 use App\Models\ShopProduct;
 use App\Models\User;
@@ -124,7 +123,6 @@ class StripeExtension extends PaymentExtension
 
                 //payment notification
                 $user->notify(new ConfirmPaymentNotification($payment));
-                event(new UserUpdateCreditsEvent($user));
                 event(new PaymentEvent($user, $payment, $shopProduct));
 
                 //redirect back to home
@@ -181,7 +179,6 @@ class StripeExtension extends PaymentExtension
 
                 //payment notification
                 $user->notify(new ConfirmPaymentNotification($payment));
-                event(new UserUpdateCreditsEvent($user));
                 event(new PaymentEvent($user, $payment, $shopProduct));
             }
 

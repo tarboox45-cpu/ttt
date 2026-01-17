@@ -20,6 +20,8 @@ class VerifyCsrfToken extends Middleware
     {
         $this->app = $app;
         $this->encrypter = $encrypter;
-        $this->except = ExtensionHelper::getAllCsrfIgnoredRoutes();
+        $this->except = array_merge(ExtensionHelper::getAllCsrfIgnoredRoutes(), [
+            'payment/kashier/webhook',
+        ]);
     }
 }

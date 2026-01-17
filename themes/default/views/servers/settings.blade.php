@@ -149,6 +149,18 @@
                                 <div class="col-sm-12 col-md-6 mb-3 mb-md-0">
                                     <div class="row">
                                         <div class="col-sm-4 col-md-5">
+                                            <label>{{__('Paid Until')}}</label>
+                                        </div>
+                                        <div class="col-sm-8 col-md-7">
+                                            <span style="max-width: 250px;" class="d-inline-block text-truncate">
+                                                {{ $server->paid_until ? $server->paid_until->format('Y-m-d H:i') : __('Not paid') }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-12 col-md-6 mb-3 mb-md-0">
+                                    <div class="row">
+                                        <div class="col-sm-4 col-md-5">
                                             <label>{{__('Hourly Price')}}</label>
                                         </div>
                                         <div class="col-sm-8 col-md-7">
@@ -236,6 +248,45 @@
                         <div class="card-footer">
                             <div class="text-center col-md-12">
                                 <!-- Upgrade Button trigger modal -->
+                                <div class="card mt-4">
+                                    <div class="card-header">
+                                        <h5 class="card-title">{{ __('Billing & Resources') }}</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <form action="{{ route('servers.renew', ['server' => $server->id]) }}" method="POST" class="mb-4">
+                                            @csrf
+                                            <div class="form-group">
+                                                <label for="renew_period_key">{{ __('Renew Period') }}</label>
+                                                <select name="period_key" id="renew_period_key" class="form-control" required>
+                                                    @foreach ($periods as $key => $seconds)
+                                                        <option value="{{ $key }}">{{ ucfirst($key) }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <button type="submit" class="btn btn-success">{{ __('Renew') }}</button>
+                                        </form>
+
+                                        <form action="{{ route('servers.resources', ['server' => $server->id]) }}" method="POST">
+                                            @csrf
+                                            <div class="form-row">
+                                                <div class="form-group col-md-4">
+                                                    <label for="cpu">{{ __('CPU (%)') }}</label>
+                                                    <input type="number" min="1" name="cpu" id="cpu" class="form-control" value="{{ $server->custom_cpu ?? $server->product->cpu }}">
+                                                </div>
+                                                <div class="form-group col-md-4">
+                                                    <label for="memory">{{ __('Memory (MB)') }}</label>
+                                                    <input type="number" min="1" name="memory" id="memory" class="form-control" value="{{ $server->custom_memory ?? $server->product->memory }}">
+                                                </div>
+                                                <div class="form-group col-md-4">
+                                                    <label for="disk">{{ __('Disk (MB)') }}</label>
+                                                    <input type="number" min="1" name="disk" id="disk" class="form-control" value="{{ $server->custom_disk ?? $server->product->disk }}">
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-primary">{{ __('Update Resources') }}</button>
+                                        </form>
+                                    </div>
+                                </div>
+
                                 @if($server_enable_upgrade && Auth::user()->can("user.server.upgrade"))
                                     <button type="button" data-toggle="modal" data-target="#UpgradeModal{{ $server->id }}" target="__blank"
                                         class="btn btn-info btn-md">
@@ -263,13 +314,37 @@
                                                     <option value="">{{__("Select the product")}}</option>
                                                       @foreach($products as $product)
                                                           @if($product->id != $server->product->id && $product->disabled == false)
-                                                            <option value="{{ $product->id }}" @if($product->doesNotFit)disabled @endif>{{ $product->name }} [ {{ $credits_display_name }} {{ $product->display_price }} @if($product->doesNotFit)] {{__('Server can´t fit on this node')}} @else @if($product->minimum_credits != null) /
-                                                                {{__("Required")}}: {{$product->display_minimum_credits}} {{ $credits_display_name }}@endif ] @endif</option>
+                                                            <option value="{{ $product->id }}" @if($product->doesNotFit)disabled @endif>{{ $product->name }} [ {{ __('Monthly') }}: {{ $product->display_price }} {{ __('EGP') }} @if($product->doesNotFit)] {{__('Server can´t fit on this node')}} @endif</option>
                                                           @endif
                                                       @endforeach
                                                   </select>
+
+                                                  <div class="mt-3">
+                                                      <div class="form-group">
+                                                          <label for="period_key">{{ __('Billing Period') }}</label>
+                                                          <select name="period_key" id="period_key" class="form-control">
+                                                              @foreach ($periods as $key => $seconds)
+                                                                  <option value="{{ $key }}">{{ ucfirst($key) }}</option>
+                                                              @endforeach
+                                                          </select>
+                                                      </div>
+                                                      <div class="form-row">
+                                                          <div class="form-group col-md-4">
+                                                              <label for="cpu">{{ __('CPU (%)') }}</label>
+                                                              <input type="number" min="1" name="cpu" id="cpu" class="form-control">
+                                                          </div>
+                                                          <div class="form-group col-md-4">
+                                                              <label for="memory">{{ __('Memory (MB)') }}</label>
+                                                              <input type="number" min="1" name="memory" id="memory" class="form-control">
+                                                          </div>
+                                                          <div class="form-group col-md-4">
+                                                              <label for="disk">{{ __('Disk (MB)') }}</label>
+                                                              <input type="number" min="1" name="disk" id="disk" class="form-control">
+                                                          </div>
+                                                      </div>
+                                                  </div>
         
-                                                  <br> <strong>{{__("Caution") }}:</strong> {{__("Upgrading/Downgrading your server will reset your billing cycle to now. Your overpayed Credits will be refunded. The price for the new billing cycle will be withdrawed")}}. <br>
+                                                  <br> <strong>{{__("Caution") }}:</strong> {{__("Upgrading/Downgrading your server will reset your billing cycle to now. Any remaining value will be applied as pro-rata.")}}. <br>
                                                   <br> {{__("Server will be automatically restarted once upgraded")}}
                                               </div>
                                               <div class="modal-footer card-body">
@@ -402,4 +477,3 @@
      </script>
 
 @endsection
-

@@ -8,7 +8,6 @@ class GeneralSettings extends Settings
 {
     public bool $store_enabled = false;
     public ?float $sales_tax = null;
-    public string $credits_display_name = 'Credits';
     public ?string $recaptcha_version = null;
     public ?string $recaptcha_site_key = null;
     public ?string $recaptcha_secret_key = null;
@@ -38,7 +37,6 @@ class GeneralSettings extends Settings
         $validations = [
             'store_enabled' => 'nullable|string',
             'sales_tax' => 'nullable|numeric',
-            'credits_display_name' => 'required|string',
             'recaptcha_version' => 'nullable|string|in:v2,v3,turnstile',
             'recaptcha_site_key' => 'nullable|string',
             'recaptcha_secret_key' => 'nullable|string',
@@ -79,18 +77,13 @@ class GeneralSettings extends Settings
             'store_enabled' => [
                 'type' => 'boolean',
                 'label' => 'Enable Store',
-                'description' => 'Enable the store for users to purchase credits.'
+                'description' => 'Enable the store for users to purchase items.'
             ],
             'sales_tax' => [
                 'type' => 'number',
                 'label' => 'Sales Tax in %',
                 'description' => 'Your countrys sales tax in %',
                 'step' => '0.01',
-            ],
-            'credits_display_name' => [
-                'type' => 'string',
-                'label' => 'Credits Display Name',
-                'description' => 'The name of the currency used.'
             ],
             'recaptcha_version' => [
                 'type' => 'select',

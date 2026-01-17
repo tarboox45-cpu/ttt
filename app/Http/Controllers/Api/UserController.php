@@ -2,13 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Classes\Pterodactyl;
 use App\Classes\PterodactylClient;
-use App\Events\UserUpdateCreditsEvent;
 use App\Http\Controllers\Controller;
 use App\Models\DiscordUser;
 use App\Models\User;
-use App\Notifications\ReferralNotification;
 use App\Settings\PterodactylSettings;
 use App\Settings\UserSettings;
 use Carbon\Carbon;
@@ -35,7 +32,7 @@ class UserController extends Controller
     {
         $this->pterodactyl = new PterodactylClient($ptero_settings);
     }
-    const ALLOWED_INCLUDES = ['servers', 'notifications', 'payments', 'vouchers', 'roles', 'discordUser'];
+    const ALLOWED_INCLUDES = ['servers', 'notifications', 'payments', 'roles', 'discordUser'];
 
     const ALLOWED_FILTERS = ['name', 'server_limit', 'email', 'pterodactyl_id', 'suspended'];
 
@@ -93,11 +90,9 @@ class UserController extends Controller
         $request->validate([
             'name' => 'sometimes|string|min:4|max:30',
             'email' => 'sometimes|string|email',
-            'credits' => 'sometimes|numeric|min:0|max:1000000',
+            'wallet_balance' => 'sometimes|numeric|min:0|max:1000000',
             'server_limit' => 'sometimes|numeric|min:0|max:1000000',
         ]);
-
-        event(new UserUpdateCreditsEvent($user));
 
         //Update Users Password on Pterodactyl
         //Username,Mail,First and Lastname are required aswell
@@ -124,7 +119,7 @@ class UserController extends Controller
     }
 
     /**
-     * increments the users credits or/and server_limit
+     * increments the users wallet balance or/and server_limit
      *
      * @param  Request  $request
      * @param  int  $id
@@ -138,18 +133,17 @@ class UserController extends Controller
         $user = $discordUser ? $discordUser->user : User::findOrFail($id);
 
         $request->validate([
-            'credits' => 'sometimes|numeric|min:0|max:1000000',
+            'wallet_balance' => 'sometimes|numeric|min:0|max:1000000',
             'server_limit' => 'sometimes|numeric|min:0|max:1000000',
         ]);
 
-        if ($request->credits) {
-            if ($user->credits + $request->credits >= 99999999) {
+        if ($request->wallet_balance) {
+            if ($user->wallet_balance + $request->wallet_balance >= 99999999) {
                 throw ValidationException::withMessages([
-                    'credits' => "You can't add this amount of credits because you would exceed the credit limit",
+                    'wallet_balance' => "You can't add this amount because you would exceed the wallet balance limit",
                 ]);
             }
-            event(new UserUpdateCreditsEvent($user));
-            $user->increment('credits', $request->credits);
+            $user->increment('wallet_balance', $request->wallet_balance);
         }
 
         if ($request->server_limit) {
@@ -165,7 +159,7 @@ class UserController extends Controller
     }
 
     /**
-     * decrements the users credits or/and server_limit
+     * decrements the users wallet balance or/and server_limit
      *
      * @param  Request  $request
      * @param  int  $id
@@ -179,17 +173,17 @@ class UserController extends Controller
         $user = $discordUser ? $discordUser->user : User::findOrFail($id);
 
         $request->validate([
-            'credits' => 'sometimes|numeric|min:0|max:1000000',
+            'wallet_balance' => 'sometimes|numeric|min:0|max:1000000',
             'server_limit' => 'sometimes|numeric|min:0|max:1000000',
         ]);
 
-        if ($request->credits) {
-            if ($user->credits - $request->credits < 0) {
+        if ($request->wallet_balance) {
+            if ($user->wallet_balance - $request->wallet_balance < 0) {
                 throw ValidationException::withMessages([
-                    'credits' => "You can't remove this amount of credits because you would exceed the minimum credit limit",
+                    'wallet_balance' => "You can't remove this amount because you would exceed the minimum wallet balance limit",
                 ]);
             }
-            $user->decrement('credits', $request->credits);
+            $user->decrement('wallet_balance', $request->wallet_balance);
         }
 
         if ($request->server_limit) {
@@ -289,7 +283,7 @@ class UserController extends Controller
         $user = User::create([
             'name' => $request->input('name'),
             'email' => $request->input('email'),
-            'credits' => config('SETTINGS::USER:INITIAL_CREDITS', 150),
+            'wallet_balance' => 0,
             'server_limit' => config('SETTINGS::USER:INITIAL_SERVER_LIMIT', 1),
             'password' => Hash::make($request->input('password')),
             'referral_code' => $this->createReferralCode(),
@@ -317,15 +311,11 @@ class UserController extends Controller
         $user->update([
             'pterodactyl_id' => $response->json()['attributes']['id'],
         ]);
-        //INCREMENT REFERRAL-USER CREDITS
+        // Log referral relationships without wallet rewards.
         if (! empty($request->input('referral_code'))) {
             $ref_code = $request->input('referral_code');
             $new_user = $user->id;
             if ($ref_user = User::query()->where('referral_code', '=', $ref_code)->first()) {
-                if (config('SETTINGS::REFERRAL:MODE') == 'register' || config('SETTINGS::REFERRAL:MODE') == 'both') {
-                    $ref_user->increment('credits', config('SETTINGS::REFERRAL::REWARD'));
-                    $ref_user->notify(new ReferralNotification($ref_user->id, $new_user));
-                }
                 //INSERT INTO USER_REFERRALS TABLE
                 DB::table('user_referrals')->insert([
                     'referral_id' => $ref_user->id,

@@ -79,17 +79,9 @@
                 {{ __('Defines the priority at which the servers in this product will be charged.') }}
               @endslot
             </x-label>
-            <x-label title="Price in {{ $credits_display_name }}">
+            <x-label title="{{ __('Monthly Price') }}">
               <x-input value="{{ Currency::formatForForm($product->price) }}" id="price" name="price"
                 step=".01" type="number" />
-            </x-label>
-            <x-label title="Minimum {{ $credits_display_name }}">
-              <x-input
-                value="{{ $product->minimum_credits ? Currency::formatForForm($product->minimum_credits) : null }}"
-                id="minimum_credits" name="minimum_credits" type="number" />
-              @slot('text')
-                {{ __('Setting to -1 will use the value from configuration.') }}
-              @endslot
             </x-label>
             <x-label title="CPU">
               <x-input value="{{ $product->cpu }}" id="cpu" name="cpu" type="number" />

@@ -25,7 +25,7 @@
               <th class="px-4 py-3">{{ __('Name') }}</th>
               <th class="px-4 py-3">{{ __('Role') }}</th>
               <th class="px-4 py-3">{{ __('Email') }}</th>
-              <th class="min-w-32 px-4 py-3">{{ $credits_display_name }}</th>
+              <th class="min-w-32 px-4 py-3">{{ $wallet_label }}</th>
               <th class="px-4 py-3">{{ __('Servers') }}</th>
               <th class="px-4 py-3">{{ __('Referrals') }}</th>
               <th class="px-4 py-3">{{ __('Verified') }}</th>
@@ -82,8 +82,8 @@
             name: 'users.email'
           },
           {
-            data: 'credits',
-            name: 'users.credits'
+            data: 'wallet_balance',
+            name: 'users.wallet_balance'
           },
           {
             data: 'servers_count',

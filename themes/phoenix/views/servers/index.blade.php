@@ -201,7 +201,7 @@
                         <p class="font-semibold">
                           {{ __('Price') }}
                           <span class="font-normal text-gray-600 dark:text-gray-400/75">
-                            ({{ $credits_display_name }})
+                            ({{ __('EGP') }})
                           </span>
                         </p>
                       </div>
@@ -228,9 +228,9 @@
 
                       <x-tooltip html pos="top" class="border-none">
                         @slot('content')
-                          {{ __('Your') . ' ' . $credits_display_name . ' ' . __('are reduced') . ' ' . $server->product->billing_period . '. ' }}
+                          {{ __('Your billing period is') . ' ' . $server->product->billing_period . '. ' }}
                           <br />
-                          {{ __('This however calculates to ') . Currency::formatForDisplay($server->product->getMonthlyPrice()) . ' ' . $credits_display_name . ' ' . __('per Month') }}
+                          {{ __('This calculates to ') . Currency::formatForDisplay($server->product->getMonthlyPrice()) . ' ' . __('EGP') . ' ' . __('per Month') }}
                         @endslot
                         <x-icon icon="ph:info-bold" width="20" height="20" class="ml-1 mt-1" />
                       </x-tooltip>

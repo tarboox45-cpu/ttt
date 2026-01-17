@@ -26,7 +26,7 @@
     <section x-data="serverApp()" class="content">
         <div class="container-xxl">
             <!-- FORM -->
-            <form action="{{ route('servers.store') }}" x-on:submit="submitClicked = true" method="post"
+            <form action="{{ route('servers.purchase') }}" x-on:submit="submitClicked = true" method="post"
                 class="row justify-content-center"
                 id="serverForm">
                 @csrf
@@ -272,12 +272,6 @@
                                                     </span>
                                                     
                                                 </li>
-                                                <li class="d-flex justify-content-between">
-                                                    <span class="d-inline-block"><i class="fa fa-coins"></i>
-                                                        {{ __('Minimum') }} {{ $credits_display_name }}</span>
-                                                    <span class="d-inline-block"
-                                                        x-text="!product.minimum_credits ? '{{ Currency::formatForDisplay($min_credits_to_make_server) }}' : product.display_minimum_credits"></span>
-                                                </li>
                                             </ul>
                                         </div>
                                         <div class="mt-2 mb-2">
@@ -289,38 +283,49 @@
                                     <div class="mt-auto border rounded border-secondary">
                                         <div class="p-2 d-flex justify-content-between">
                                             <span class="mr-4 d-inline-block"
-                                                x-text="'{{ __('Price') }}' + ' (' + billingPeriodTranslations[product.billing_period] + ')'">
+                                                x-text="'{{ __('Monthly Price') }}'">
                                             </span>
                                             <span class="d-inline-block"
-                                                x-text="product.display_price + ' {{ $credits_display_name }}'"></span>
+                                                x-text="product.display_price"></span>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <div class="form-group">
+                                            <label for="period_key">{{ __('Billing Period') }}</label>
+                                            <select name="period_key" id="period_key" class="form-control" required>
+                                                @foreach ($periods as $key => $seconds)
+                                                    <option value="{{ $key }}">{{ ucfirst($key) }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="form-row">
+                                            <div class="form-group col-md-4">
+                                                <label for="cpu">{{ __('CPU (%)') }}</label>
+                                                <input type="number" min="1" name="cpu" id="cpu" class="form-control">
+                                            </div>
+                                            <div class="form-group col-md-4">
+                                                <label for="memory">{{ __('Memory (MB)') }}</label>
+                                                <input type="number" min="1" name="memory" id="memory" class="form-control">
+                                            </div>
+                                            <div class="form-group col-md-4">
+                                                <label for="disk">{{ __('Disk (MB)') }}</label>
+                                                <input type="number" min="1" name="disk" id="disk" class="form-control">
+                                            </div>
                                         </div>
                                     </div>
                                     <div>
                                         <button type="button"
-                                            :disabled="(product.minimum_credits > user.credits && product.price > user.credits) ||
-                                                product.doesNotFit == true ||
+                                            :disabled="product.doesNotFit == true ||
                                                 product.servers_count >= product.serverlimit && product.serverlimit != 0 ||
                                                 submitClicked"
-                                            :class="(product.minimum_credits > user.credits && product.price > user.credits) ||
-                                                product.doesNotFit == true ||
+                                            :class="product.doesNotFit == true ||
                                                 submitClicked ? 'disabled' : ''"
                                             class="mt-2 btn btn-primary btn-block" @click="setProduct(product.id);"
                                                 x-text="product.doesNotFit == true
                                                     ? '{{ __('Server cant fit on this Location') }}'
                                                     : (product.servers_count >= product.serverlimit && product.serverlimit != 0
                                                         ? '{{ __('Max. Servers with configuration reached') }}'
-                                                        : (product.minimum_credits > user.credits && product.price > user.credits
-                                                            ? '{{ __('Not enough') }} {{ $credits_display_name }}!'
-                                                            : '{{ __('Create server') }}'))">                                        </button>
-                                        @if (env('APP_ENV') == 'local' || $store_enabled)
-                                        <template x-if="product.price > user.credits || product.minimum_credits > user.credits">
-                                            <a href="{{ route('store.index') }}">
-                                                <button type="button" class="mt-2 btn btn-warning btn-block">
-                                                    {{ __('Buy more') }} {{ $credits_display_name }}
-                                                </button>
-                                            </a>
-                                        </template>
-                                        @endif
+                                                        : '{{ __('Create server') }}')">                                        </button>
                                     </div>
 
                                 </div>
@@ -551,13 +556,7 @@
                 },
 
                 getProductOptionText(product) {
-                    let text = product.name + ' (' + product.description + ')';
-
-                    if (product.minimum_credits > this.user.credits) {
-                        return '{{ __('Not enough credits!') }} | ' + text;
-                    }
-
-                    return text;
+                    return product.name + ' (' + product.description + ')';
                 },
 
                 dispatchModal(variables) {

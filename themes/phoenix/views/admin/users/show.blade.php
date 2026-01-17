@@ -48,7 +48,7 @@
                   <li class="z-30 flex-auto text-center">
                     <span
                       class="ease-soft-in-out z-30 mb-0 block w-full rounded-lg border-0 bg-inherit px-0 py-1 text-gray-700 transition-all dark:text-gray-200">
-                      {{ Currency::formatForDisplay($user->credits) }} {{ $credits_display_name }}
+                      {{ Currency::formatForDisplay($user->wallet_balance) }} {{ $wallet_label }}
                     </span>
                   </li>
                   <li class="z-30 flex-auto text-center">
@@ -120,13 +120,13 @@
                         <td class="px-4 py-3">
                           <div class="flex items-center text-sm">
                             <p class="font-semibold">
-                              {{ $credits_display_name }}
+                              {{ $wallet_label }}
                             </p>
                           </div>
                         </td>
 
                         <td class="px-4 py-3 text-sm">
-                          {{ Currency::formatForDisplay($user->credits) }}
+                          {{ Currency::formatForDisplay($user->wallet_balance) }}
                         </td>
                       </tr>
 
@@ -134,7 +134,7 @@
                         <td class="px-4 py-3">
                           <div class="flex items-center text-sm">
                             <p class="font-semibold">
-                              {{ $credits_display_name }} {{ __('Usage') }}
+                              {{ $wallet_label }} {{ __('Usage') }}
                             </p>
                           </div>
                         </td>

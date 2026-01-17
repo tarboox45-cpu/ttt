@@ -17,7 +17,7 @@ class ProductSeeder extends Seeder
     {
         Product::create([
             'name' => 'Starter',
-            'description' => '64MB Ram, 1GB Disk, 1 Database, 140 credits hourly',
+            'description' => '64MB Ram, 1GB Disk, 1 Database',
             'price' => 140,
             'memory' => 64,
             'disk' => 1000,
@@ -28,7 +28,7 @@ class ProductSeeder extends Seeder
 
         Product::create([
             'name' => 'Standard',
-            'description' => '128MB Ram, 2GB Disk, 2 Database,  210 credits hourly',
+            'description' => '128MB Ram, 2GB Disk, 2 Database',
             'price' => 210,
             'memory' => 128,
             'disk' => 2000,
@@ -40,7 +40,7 @@ class ProductSeeder extends Seeder
 
         Product::create([
             'name' => 'Advanced',
-            'description' => '256MB Ram, 5GB Disk, 5 Database,  280 credits hourly',
+            'description' => '256MB Ram, 5GB Disk, 5 Database',
             'price' => 280,
             'memory' => 256,
             'disk' => 5000,

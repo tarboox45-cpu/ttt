@@ -161,28 +161,12 @@
                                 <div class="row">
                                     <div class="col-lg-6">
                                         <div class="form-group">
-                                            <label for="price">{{ __('Price in') }} {{ $credits_display_name }}</label>
+                                            <label for="price">{{ __('Monthly Price') }}</label>
                                             <input value="{{ Currency::formatForForm($product->price) }}" id="price" name="price"
                                                 type="number" step=".0001"
                                                 class="form-control @error('price') is-invalid @enderror"
                                                 required="required">
                                             @error('price')
-                                                <div class="invalid-feedback">
-                                                    {{ $message }}
-                                                </div>
-                                            @enderror
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6">
-                                        <div class="form-group">
-                                            <label for="minimum_credits">{{ __('Minimum') }} {{ $credits_display_name }}
-                                                <i data-toggle="popover" data-trigger="hover"
-                                                    data-content="{{ __('Setting to empty will use the value from configuration.') }}"
-                                                    class="fas fa-info-circle"></i></label>
-                                            <input value="{{ $product->minimum_credits ? Currency::formatForForm($product->minimum_credits) : null }}" id="minimum_credits"
-                                                name="minimum_credits" type="number"
-                                                class="form-control @error('minimum_credits') is-invalid @enderror">
-                                            @error('minimum_credits')
                                                 <div class="invalid-feedback">
                                                     {{ $message }}
                                                 </div>

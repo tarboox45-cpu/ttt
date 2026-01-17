@@ -105,7 +105,6 @@
                     {data: "oom_killer"},
                     {data: "nodes", sortable: false},
                     {data: "eggs", sortable: false},
-                    {data: "minimum_credits"},
                     {data: "servers", sortable: false},
                     {data: "serverlimit"},
                     {data: "created_at"},

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Events\UserUpdateCreditsEvent;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\DynamicNotification;
@@ -10,7 +9,6 @@ use App\Settings\LocaleSettings;
 use App\Settings\PterodactylSettings;
 use App\Classes\PterodactylClient;
 use App\Helpers\CurrencyHelper;
-use App\Settings\GeneralSettings;
 use Exception;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -36,7 +34,6 @@ class UserController extends Controller
     const WRITE_PERMISSION = "admin.users.write";
     const SUSPEND_PERMISSION = "admin.users.suspend";
     const CHANGE_EMAIL_PERMISSION = "admin.users.write.email";
-    const CHANGE_CREDITS_PERMISSION = "admin.users.write.credits";
     const CHANGE_USERNAME_PERMISSION = "admin.users.write.username";
     const CHANGE_PASSWORD_PERMISSION = "admin.users.write.password";
     const CHANGE_ROLE_PERMISSION ="admin.users.write.role";
@@ -62,7 +59,7 @@ class UserController extends Controller
      * @param  Request  $request
      * @return Application|Factory|View|Response
      */
-    public function index(LocaleSettings $locale_settings, GeneralSettings $general_settings)
+    public function index(LocaleSettings $locale_settings)
     {
         $allConstants = (new \ReflectionClass(__CLASS__))->getConstants();
         $this->checkAnyPermission($allConstants);
@@ -71,7 +68,7 @@ class UserController extends Controller
 
         return view('admin.users.index', [
             'locale_datatables' => $locale_settings->datatables,
-            'credits_display_name' => $general_settings->credits_display_name
+            'wallet_label' => __('Wallet Balance')
         ]);
     }
 
@@ -81,7 +78,7 @@ class UserController extends Controller
      * @param  User  $user
      * @return Application|Factory|View|Response
      */
-    public function show(User $user, LocaleSettings $locale_settings, GeneralSettings $general_settings)
+    public function show(User $user, LocaleSettings $locale_settings)
     {
         $this->checkPermission(self::READ_PERMISSION);
 
@@ -98,7 +95,7 @@ class UserController extends Controller
             'user' => $user,
             'referrals' => $allReferals,
             'locale_datatables' => $locale_settings->datatables,
-            'credits_display_name' => $general_settings->credits_display_name
+            'wallet_label' => __('Wallet Balance')
         ]);
     }
 
@@ -133,7 +130,7 @@ class UserController extends Controller
      * @param  User  $user
      * @return Application|Factory|View|Response
      */
-    public function edit(User $user, GeneralSettings $general_settings)
+    public function edit(User $user)
     {
         $allConstants = (new \ReflectionClass(__CLASS__))->getConstants();
         $permissions = array_filter($allConstants, fn($key) => str_starts_with($key, 'admin.users.write'));
@@ -142,7 +139,7 @@ class UserController extends Controller
         $roles = Role::all();
         return view('admin.users.edit')->with([
             'user' => $user,
-            'credits_display_name' => $general_settings->credits_display_name,
+            'wallet_label' => __('Wallet Balance'),
             'roles' => $roles
         ]);
     }
@@ -162,7 +159,7 @@ class UserController extends Controller
             'name' => 'required|string|min:4|max:30',
             'pterodactyl_id' => "required|numeric|unique:users,pterodactyl_id,{$user->id}",
             'email' => 'required|string|email',
-            'credits' => 'required|numeric|min:0|max:99999999',
+            'wallet_balance' => 'sometimes|numeric|min:0|max:99999999',
             'server_limit' => 'required|numeric|min:0|max:1000000',
             'referral_code' => "required|string|min:2|max:32|unique:users,referral_code,{$user->id}",
         ]);
@@ -185,8 +182,8 @@ class UserController extends Controller
             $dataArray['name'] = $request->input('name');
         }
 
-        if ($this->canAny([self::CHANGE_CREDITS_PERMISSION, self::WRITE_PERMISSION]) && $request->filled('credits')) {
-            $dataArray['credits'] = $request->input('credits');
+        if ($this->canAny([self::WRITE_PERMISSION]) && $request->filled('wallet_balance')) {
+            $dataArray['wallet_balance'] = $request->input('wallet_balance');
         }
 
         if ($this->canAny([self::CHANGE_PTERO_PERMISSION, self::WRITE_PERMISSION]) && $request->filled('pterodactyl_id')) {
@@ -238,7 +235,6 @@ class UserController extends Controller
             }
         }
 
-        event(new UserUpdateCreditsEvent($user));
 
         return redirect()->route('admin.users.index')->with('success', 'User updated!');
     }
@@ -428,8 +424,8 @@ class UserController extends Controller
             ->addColumn('avatar', function (User $user) {
                 return '<img width="28px" height="28px" class="ml-1 rounded-circle" src="' . $user->getAvatar() . '">';
             })
-            ->addColumn('credits', function (User $user, CurrencyHelper $currencyHelper) {
-                return '<i class="mr-2 fas fa-coins"></i> ' . $currencyHelper->formatForDisplay($user->credits);
+            ->addColumn('wallet_balance', function (User $user, CurrencyHelper $currencyHelper) {
+                return '<i class="mr-2 fas fa-wallet"></i> ' . $currencyHelper->formatForDisplay($user->wallet_balance);
             })
             ->addColumn('verified', function (User $user) {
                 return $user->getVerifiedStatus();
@@ -474,7 +470,7 @@ class UserController extends Controller
                 return '<a class="text-info" target="_blank" href="' . $ptero_settings->panel_url . '/admin/users/view/' . $user->pterodactyl_id . '">' . strip_tags($user->name) . '</a>';
             })
             ->orderColumn('role', 'role_name $1')
-            ->rawColumns(['avatar', 'name', 'credits', 'role', 'usage',  'actions'])
+            ->rawColumns(['avatar', 'name', 'wallet_balance', 'role', 'usage',  'actions'])
             ->make();
     }
 }

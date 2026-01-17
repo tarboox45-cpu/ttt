@@ -36,7 +36,6 @@ class Product extends Model
      */
     protected $appends = [
         'display_price',
-        'display_minimum_credits',
     ];
 
     protected $casts = [
@@ -68,18 +67,6 @@ class Product extends Model
     {
         return Attribute::make(
             set: fn ($value) => Currency::prepareForDatabase($value)
-        );
-    }
-
-    /**
-     * Set the minimum credits to be in cents.
-     *
-     * @return Attribute
-     */
-    protected function minimumCredits(): Attribute
-    {
-        return Attribute::make(
-            set: fn ($value) => $value ? Currency::prepareForDatabase($value) : null
         );
     }
 
@@ -135,16 +122,6 @@ class Product extends Model
     public function getDisplayPriceAttribute()
     {
         return Currency::formatForDisplay($this->price);
-    }
-
-    /**
-     * Get the display minimum credits formatted.
-     *
-     * @return string|null
-     */
-    public function getDisplayMinimumCreditsAttribute()
-    {
-        return $this->minimum_credits ? Currency::formatForDisplay($this->minimum_credits) : null;
     }
 
     public function getWeeklyPrice()

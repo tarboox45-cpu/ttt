@@ -267,9 +267,23 @@ class PterodactylClient
      * @param  int  $allocationId
      * @return Response
      */
-    public function createServer(Server $server, Egg $egg, int $allocationId, mixed $eggVariables = null)
+    public function createServer(
+        Server $server,
+        Egg $egg,
+        int $allocationId,
+        mixed $eggVariables = null,
+        ?array $resourceOverrides = null
+    )
     {
        try {
+            $resources = [
+                'memory' => $resourceOverrides['memory'] ?? $server->product->memory,
+                'swap' => $server->product->swap,
+                'disk' => $resourceOverrides['disk'] ?? $server->product->disk,
+                'io' => $server->product->io,
+                'cpu' => $resourceOverrides['cpu'] ?? $server->product->cpu,
+            ];
+
             $response = $this->application->post('application/servers', [
                 'name' => $server->name,
                 'external_id' => $server->id,
@@ -280,11 +294,11 @@ class PterodactylClient
                 'environment' => $this->getEnvironmentVariables($egg, $eggVariables),
                 'oom_disabled' => !$server->product->oom_killer,
                 'limits' => [
-                    'memory' => $server->product->memory,
-                    'swap' => $server->product->swap,
-                    'disk' => $server->product->disk,
-                    'io' => $server->product->io,
-                    'cpu' => $server->product->cpu,
+                    'memory' => $resources['memory'],
+                    'swap' => $resources['swap'],
+                    'disk' => $resources['disk'],
+                    'io' => $resources['io'],
+                    'cpu' => $resources['cpu'],
                 ],
                 'feature_limits' => [
                     'databases' => $server->product->databases,
@@ -410,15 +424,26 @@ class PterodactylClient
      */
     public function updateServer(Server $server, Product $product)
     {
+        return $this->updateServerBuild($server, $product);
+    }
+
+    public function updateServerBuild(Server $server, Product $product, ?array $resourceOverrides = null)
+    {
+        $resources = [
+            'memory' => $resourceOverrides['memory'] ?? $product->memory,
+            'disk' => $resourceOverrides['disk'] ?? $product->disk,
+            'cpu' => $resourceOverrides['cpu'] ?? $product->cpu,
+        ];
+
         return $this->application->patch("application/servers/{$server->pterodactyl_id}/build", [
             'allocation' => $server->allocation,
-            'memory' => $product->memory,
+            'memory' => $resources['memory'],
             'swap' => $product->swap,
-            'disk' => $product->disk,
+            'disk' => $resources['disk'],
             'io' => $product->io,
-            'cpu' => $product->cpu,
+            'cpu' => $resources['cpu'],
             'threads' => null,
-            'oom_disabled' => !$server->product->oom_killer,
+            'oom_disabled' => !$product->oom_killer,
             'feature_limits' => [
                 'databases' => $product->databases,
                 'backups' => $product->backups,
